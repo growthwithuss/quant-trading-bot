@@ -876,280 +876,171 @@ import re
 @app.get("/api/ai/ask")
 def ask_ai_bot(q: str = "", fund: float = 0.0):
     text = (q or "").lower().strip()
+    if not text:
+        return {"ok": False, "reply": "Kisi stock (jaise EXXARO, RELIANCE), index (NIFTY, SENSEX), ya commodity (GOLD, CRUDEOIL) ka naam likho."}
 
     # 1. Language detect
     hinglish_words = ["konsi", "kaunsi", "kya", "lu", "lo", "batao", "bata", "kitna", "mera", "mere", "pass", "hai", "chahiye", "me", "mein", "fund", "kaisa", "bechu", "kharidu"]
     is_hi = any(w in text.split() for w in hinglish_words)
 
-    # 2. Symbol detect
-    sym = "NIFTY"
-    for s in SYMBOL_TOKENS.keys():
-        if s.lower() in text:
-            sym = s
-            break
-    if "bank nifty" in text:
+    # 2. Check if user explicitly asked for an INDEX / OPTION CHAIN
+    index_keys = ["nifty", "banknifty", "bank nifty", "finnifty", "sensex", "midcpnifty"]
+    is_option_intent = any(k in text for k in ["ce", "pe", "call", "put", "option", "strike", "expiry", "fund", "budget", "lot"])
+    sym = None
+    if "bank nifty" in text or "banknifty" in text:
         sym = "BANKNIFTY"
+    else:
+        for s in ["NIFTY", "FINNIFTY", "SENSEX", "MIDCPNIFTY"]:
+            if s.lower() in text:
+                sym = s
+                break
 
-    # 3. Check if user asked about a SPECIFIC CONTRACT (e.g., "sensex 82400 ce")
-    m_contract = re.search(r"(\d{3,6})\s*(ce|pe|call|put)", text)
-    if m_contract:
-        req_strike = float(m_contract.group(1))
-        raw_side = m_contract.group(2)
-        side = "CE" if raw_side in ("ce", "call") else "PE"
+    # 3. Agar INDEX ya OPTION CONTRACT hai -> Option Chain Engine
+    if sym or is_option_intent:
+        if not sym:
+            sym = "NIFTY"
 
-        oc = get_option_chain(symbol=sym, strikes=15)
-        chain = oc["chain"]
-        lot = oc["lot_size"]
-        pcr = oc["pcr"]
-        spot = oc["spot"]
+        # 3A. Specific Contract (e.g., "sensex 82400 ce")
+        m_contract = re.search(r"(\d{3,6})\s*(ce|pe|call|put)", text)
+        if m_contract:
+            req_strike = float(m_contract.group(1))
+            raw_side = m_contract.group(2)
+            side = "CE" if raw_side in ("ce", "call") else "PE"
+
+            oc = get_option_chain(symbol=sym, strikes=15)
+            chain = oc["chain"]
+            lot = oc["lot_size"]
+            pcr = oc["pcr"]
+            spot = oc["spot"]
+            exp_date = oc.get("expiry", "Nearest Weekly")
+
+            row = min(chain, key=lambda r: abs(r["strike"] - req_strike))
+            ltp = row["ce_ltp"] if side == "CE" else row["pe_ltp"]
+            delta = row["ce_delta"] if side == "CE" else row["pe_delta"]
+            theta = row["theta"]
+            buyers_pct = row["ce_buyers_pct"] if side == "CE" else row["pe_buyers_pct"]
+            one_lot_cost = round(ltp * lot, 2)
+
+            if (side == "CE" and pcr >= 1.05) or (side == "PE" and pcr <= 0.95):
+                action, act_col = ("BUY (Tezi)" if is_hi else "BUY"), "#00c087"
+                target, sl = round(ltp * 1.20, 2), round(ltp * 0.88, 2)
+                reason = f"PCR ({pcr}) aur Buyer% ({buyers_pct}%) is {side} ke favour mein hain." if is_hi else f"PCR ({pcr}) and buyer strength ({buyers_pct}%) support this {side}."
+            elif (side == "CE" and pcr <= 0.95) or (side == "PE" and pcr >= 1.05):
+                action, act_col = ("SELL / AVOID (Ulat Trend)" if is_hi else "SELL / AVOID (Against Trend)"), "#f25c5c"
+                target, sl = round(ltp * 0.78, 2), round(ltp * 1.15, 2)
+                reason = f"Trend is {side} ke against hai (PCR: {pcr}). Option writers haavi hain." if is_hi else f"Trend is against this {side} (PCR: {pcr}); sellers/writers are dominating."
+            else:
+                action, act_col = ("HOLD / WAIT (Sideways)" if is_hi else "HOLD / WAIT (Neutral)"), "#f59e0b"
+                target, sl = round(ltp * 1.12, 2), round(ltp * 0.90, 2)
+                reason = f"Market neutral range mein hai (PCR: {pcr}). Breakout par entry lo." if is_hi else f"Market is in a neutral zone (PCR: {pcr}). Wait for a clear breakout."
+
+            reply = (
+                f"📊 <b>{sym} {int(row['strike'])} {side}</b> (Spot: ₹{spot} | PCR: {pcr})<br>"
+                f"🚦 Signal: <b style='color:{act_col};'>{action}</b><br>"
+                f"• Expiry: <b>{exp_date}</b><br>"
+                f"• LTP: <b>₹{ltp}</b> | 1 Lot Cost: <b>₹{int(one_lot_cost):,}</b> (Lot: {lot})<br>"
+                f"• Greeks: Delta <b>{delta}</b> | Theta <b>{theta}</b> | Buyers: <b>{buyers_pct}%</b><br>"
+                f"• Target: <b style='color:#00c087;'>₹{target}</b> | Stop-Loss: <b style='color:#f25c5c;'>₹{sl}</b><br>"
+                f"• Reason: {reason}"
+            )
+            return {"ok": True, "symbol": sym, "strike": row["strike"], "side": side, "expiry": exp_date, "signal": action, "reply": reply}
+
+        # 3B. Fund-based Option Suggestion
+        if fund <= 0:
+            m_k = re.search(r"(\d+(?:\.\d+)?)\s*k", text)
+            m_num = re.search(r"(?:rs\.?|₹|fund|budget|capital|rupay|rupee)?\s*(\d{3,7})", text)
+            fund = float(m_k.group(1)) * 1000 if m_k else (float(m_num.group(1)) if m_num else 15000.0)
+
+        oc = get_option_chain(symbol=sym, strikes=10)
+        lot, pcr, spot = oc["lot_size"], oc["pcr"], oc["spot"]
         exp_date = oc.get("expiry", "Nearest Weekly")
+        chain = oc["chain"]
 
-        row = min(chain, key=lambda r: abs(r["strike"] - req_strike))
-        ltp = row["ce_ltp"] if side == "CE" else row["pe_ltp"]
-        delta = row["ce_delta"] if side == "CE" else row["pe_delta"]
-        theta = row["theta"]
-        buyers_pct = row["ce_buyers_pct"] if side == "CE" else row["pe_buyers_pct"]
-        one_lot_cost = round(ltp * lot, 2)
-
-        if (side == "CE" and pcr >= 1.05) or (side == "PE" and pcr <= 0.95):
-            action = "BUY (Tezi)" if is_hi else "BUY"
-            act_col = "#00c087"
-            target = round(ltp * 1.20, 2)
-            sl = round(ltp * 0.88, 2)
-            reason = f"PCR ({pcr}) aur Buyer% ({buyers_pct}%) is {side} ke favour mein hain." if is_hi else f"PCR ({pcr}) and buyer strength ({buyers_pct}%) support this {side}."
-        elif (side == "CE" and pcr <= 0.95) or (side == "PE" and pcr >= 1.05):
-            action = "SELL / AVOID (Ulat Trend)" if is_hi else "SELL / AVOID (Against Trend)"
-            act_col = "#f25c5c"
-            target = round(ltp * 0.78, 2)
-            sl = round(ltp * 1.15, 2)
-            reason = f"Trend is {side} ke against hai (PCR: {pcr}). Option writers haavi hain." if is_hi else f"Trend is against this {side} (PCR: {pcr}); sellers/writers are dominating."
+        if pcr >= 1.05:
+            side, trend = "CE", ("Bullish (Tezi)" if is_hi else "Bullish")
+        elif pcr <= 0.95:
+            side, trend = "PE", ("Bearish (Mandi)" if is_hi else "Bearish")
         else:
-            action = "HOLD / WAIT (Sideways)" if is_hi else "HOLD / WAIT (Neutral)"
-            act_col = "#f59e0b"
-            target = round(ltp * 1.12, 2)
-            sl = round(ltp * 0.90, 2)
-            reason = f"Market neutral range mein hai (PCR: {pcr}). Breakout par entry lo." if is_hi else f"Market is in a neutral zone (PCR: {pcr}). Wait for a clear breakout."
+            side = "CE" if "ce" in text or "call" in text else ("PE" if "pe" in text or "put" in text else "CE")
+            trend = "Neutral / Sideways"
 
-        reply = (
-            f"📊 <b>{sym} {int(row['strike'])} {side}</b> (Spot: ₹{spot} | PCR: {pcr})<br>"
-            f"🚦 Signal: <b style='color:{act_col};'>{action}</b><br>"
-            f"• Expiry: <b>{exp_date}</b><br>"
-            f"• LTP: <b>₹{ltp}</b> | 1 Lot Cost: <b>₹{int(one_lot_cost):,}</b> (Lot: {lot})<br>"
-            f"• Greeks: Delta <b>{delta}</b> | Theta <b>{theta}</b> | Buyers: <b>{buyers_pct}%</b><br>"
-            f"• Target: <b style='color:#00c087;'>₹{target}</b> | Stop-Loss: <b style='color:#f25c5c;'>₹{sl}</b><br>"
-            f"• Reason: {reason}"
-        )
-        return {"ok": True, "symbol": sym, "strike": row["strike"], "side": side, "expiry": exp_date, "signal": action, "reply": reply}
+        affordable = []
+        for r in chain:
+            ltp = r["ce_ltp"] if side == "CE" else r["pe_ltp"]
+            cost = round(ltp * lot, 2)
+            if cost <= fund and ltp >= 2.0:
+                affordable.append((abs(r["strike"] - oc["atm"]), r["strike"], ltp, cost))
+        affordable.sort(key=lambda x: x[0])
 
-    # 4. Otherwise: Fund-based strike suggestion
-    if fund <= 0:
-        m_k = re.search(r"(\d+(?:\.\d+)?)\s*k", text)
-        m_num = re.search(r"(?:rs\.?|₹|fund|budget|capital|rupay|rupee)?\s*(\d{3,7})", text)
-        if m_k:
-            fund = float(m_k.group(1)) * 1000
-        elif m_num:
-            fund = float(m_num.group(1))
+        if affordable:
+            _, best_strike, best_ltp, one_lot_cost = affordable[0]
+            max_lots = int(fund // one_lot_cost)
+            t1, sl = round(best_ltp * 1.18, 2), round(best_ltp * 0.88, 2)
+            reply = (
+                f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend}</b>)<br>"
+                f"💰 Fund: <b>₹{int(fund):,}</b> (Lot: {lot})<br>"
+                f"✅ Best Setup: <b>{sym} {int(best_strike)} {side}</b><br>"
+                f"• Expiry: <b>{exp_date}</b><br>"
+                f"• LTP: <b>₹{best_ltp}</b> | 1 Lot: <b>₹{int(one_lot_cost):,}</b> ({max_lots} lot)<br>"
+                f"• Target: <b style='color:#00c087;'>₹{t1}</b> | SL: <b style='color:#f25c5c;'>₹{sl}</b>"
+            )
         else:
-            fund = 15000.0
+            cheapest = min(chain, key=lambda r: r["ce_ltp"] if side == "CE" else r["pe_ltp"])
+            c_ltp = cheapest["ce_ltp"] if side == "CE" else cheapest["pe_ltp"]
+            c_cost = round(c_ltp * lot, 2)
+            reply = f"⚠️ <b>₹{int(fund):,}</b> mein {sym} {side} ({exp_date}) fit nahi ho raha. Sabse sasti <b>{int(cheapest['strike'])} {side}</b> (₹{c_ltp}) ke liye <b>₹{int(c_cost):,}</b> chahiye."
 
-    oc = get_option_chain(symbol=sym, strikes=10)
-    lot = oc["lot_size"]
-    pcr = oc["pcr"]
-    spot = oc["spot"]
-    exp_date = oc.get("expiry", "Nearest Weekly")
-    chain = oc["chain"]
+        return {"ok": True, "symbol": sym, "side": side, "expiry": exp_date, "fund": fund, "reply": reply}
 
-    if pcr >= 1.05:
-        side, trend = "CE", ("Bullish (Tezi)" if is_hi else "Bullish")
-    elif pcr <= 0.95:
-        side, trend = "PE", ("Bearish (Mandi)" if is_hi else "Bearish")
-    else:
-        side = "CE" if "ce" in text or "call" in text else ("PE" if "pe" in text or "put" in text else "CE")
-        trend = "Neutral / Sideways"
-
-    affordable = []
-    for r in chain:
-        ltp = r["ce_ltp"] if side == "CE" else r["pe_ltp"]
-        cost = round(ltp * lot, 2)
-        if cost <= fund and ltp >= 2.0:
-            affordable.append((abs(r["strike"] - oc["atm"]), r["strike"], ltp, cost))
-    affordable.sort(key=lambda x: x[0])
-
-    if affordable:
-        _, best_strike, best_ltp, one_lot_cost = affordable[0]
-        max_lots = int(fund // one_lot_cost)
-        t1 = round(best_ltp * 1.18, 2)
-        sl = round(best_ltp * 0.88, 2)
-        reply = (
-            f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend}</b>)<br>"
-            f"💰 Fund: <b>₹{int(fund):,}</b> (Lot: {lot})<br>"
-            f"✅ Best Setup: <b>{sym} {int(best_strike)} {side}</b><br>"
-            f"• Expiry: <b>{exp_date}</b><br>"
-            f"• LTP: <b>₹{best_ltp}</b> | 1 Lot: <b>₹{int(one_lot_cost):,}</b> ({max_lots} lot)<br>"
-            f"• Target: <b style='color:#00c087;'>₹{t1}</b> | SL: <b style='color:#f25c5c;'>₹{sl}</b>"
-        )
-    else:
-        cheapest = min(chain, key=lambda r: r["ce_ltp"] if side == "CE" else r["pe_ltp"])
-        c_ltp = cheapest["ce_ltp"] if side == "CE" else cheapest["pe_ltp"]
-        c_cost = round(c_ltp * lot, 2)
-        reply = f"⚠️ <b>₹{int(fund):,}</b> mein {sym} {side} ({exp_date}) fit nahi ho raha. Sabse sasti <b>{int(cheapest['strike'])} {side}</b> (₹{c_ltp}) ke liye <b>₹{int(c_cost):,}</b> chahiye."
-
-    return {"ok": True, "symbol": sym, "side": side, "expiry": exp_date, "fund": fund, "reply": reply}
-
-    # 4. Otherwise: Fund-based strike suggestion
-    if fund <= 0:
-        m_k = re.search(r"(\d+(?:\.\d+)?)\s*k", text)
-        m_num = re.search(r"(?:rs\.?|₹|fund|budget|capital|rupay|rupee)?\s*(\d{3,7})", text)
-        if m_k:
-            fund = float(m_k.group(1)) * 1000
-        elif m_num:
-            fund = float(m_num.group(1))
-        else:
-            fund = 15000.0
-
-    oc = get_option_chain(symbol=sym, strikes=10)
-    lot = oc["lot_size"]
-    pcr = oc["pcr"]
-    spot = oc["spot"]
-    chain = oc["chain"]
-
-    if pcr >= 1.05:
-        side, trend = "CE", ("Bullish (Tezi)" if is_hi else "Bullish")
-    elif pcr <= 0.95:
-        side, trend = "PE", ("Bearish (Mandi)" if is_hi else "Bearish")
-    else:
-        side = "CE" if "ce" in text or "call" in text else ("PE" if "pe" in text or "put" in text else "CE")
-        trend = "Neutral / Sideways"
-
-    affordable = []
-    for r in chain:
-        ltp = r["ce_ltp"] if side == "CE" else r["pe_ltp"]
-        cost = round(ltp * lot, 2)
-        if cost <= fund and ltp >= 2.0:
-            affordable.append((abs(r["strike"] - oc["atm"]), r["strike"], ltp, cost))
-    affordable.sort(key=lambda x: x[0])
-
-    if affordable:
-        _, best_strike, best_ltp, one_lot_cost = affordable[0]
-        max_lots = int(fund // one_lot_cost)
-        t1 = round(best_ltp * 1.18, 2)
-        sl = round(best_ltp * 0.88, 2)
-        reply = (
-            f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend}</b>)<br>"
-            f"💰 Fund: <b>₹{int(fund):,}</b> (Lot: {lot})<br>"
-            f"✅ Best Setup: <b>{sym} {int(best_strike)} {side}</b><br>"
-            f"• LTP: <b>₹{best_ltp}</b> | 1 Lot: <b>₹{int(one_lot_cost):,}</b> ({max_lots} lot)<br>"
-            f"• Target: <b style='color:#00c087;'>₹{t1}</b> | SL: <b style='color:#f25c5c;'>₹{sl}</b>"
-        )
-    else:
-        cheapest = min(chain, key=lambda r: r["ce_ltp"] if side == "CE" else r["pe_ltp"])
-        c_ltp = cheapest["ce_ltp"] if side == "CE" else cheapest["pe_ltp"]
-        c_cost = round(c_ltp * lot, 2)
-        reply = f"⚠️ <b>₹{int(fund):,}</b> mein {sym} {side} fit nahi ho raha. Sabse sasti <b>{int(cheapest['strike'])} {side}</b> (₹{c_ltp}) ke liye <b>₹{int(c_cost):,}</b> chahiye."
-
-    return {"ok": True, "symbol": sym, "side": side, "fund": fund, "reply": reply}
-import urllib.request
-import json
-
-ALL_SCRIPS_CACHE = []
-
-def load_all_angel_scrips():
-    global ALL_SCRIPS_CACHE
-    if ALL_SCRIPS_CACHE:
-        return ALL_SCRIPS_CACHE
-
-LOT_SIZE_CACHE = {}
-from datetime import datetime
-
-EXPIRY_CACHE = {}
-
-def get_live_expiries(symbol: str):
-    sym = symbol.upper()
-    if sym in EXPIRY_CACHE:
-        return EXPIRY_CACHE[sym]
-    try:
-        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-
-        today = datetime.now().date()
-        parsed = set()
-        for item in raw:
-            if item.get("exch_seg") in ("NFO", "BFO") and item.get("instrumenttype") in ("OPTIDX", "OPTSTK"):
-                if item.get("name", "").upper() == sym:
-                    exp_str = (item.get("expiry") or "").strip().upper()
-                    if not exp_str:
-                        continue
-                    try:
-                        dt = datetime.strptime(exp_str, "%d%b%Y").date()
-                        if dt >= today:
-                            parsed.add(dt)
-                    except ValueError:
-                        pass
-
-        sorted_exp = [d.strftime("%d %b %Y") for d in sorted(parsed)]
-        EXPIRY_CACHE[sym] = sorted_exp
-        return sorted_exp
-    except Exception as e:
-        print("Expiry fetch error:", e)
-        return []
-
-def get_live_lot_size(symbol: str, default_lot: int = 1):
-    sym = symbol.upper()
-    if sym in LOT_SIZE_CACHE:
-        return LOT_SIZE_CACHE[sym]
-    try:
-        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-        for item in raw:
-            if item.get("exch_seg") in ("NFO", "BFO") and item.get("instrumenttype") in ("OPTIDX", "OPTSTK"):
-                if item.get("name", "").upper() == sym:
-                    lot = int(item.get("lotsize") or default_lot)
-                    LOT_SIZE_CACHE[sym] = lot
-                    return lot
-    except Exception as e:
-        print("Lot size fetch error:", e)
-    return default_lot
-    try:
-        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-        # Equity (NSE/BSE -EQ) + Indices + MCX filter
-        filtered = []
-        for item in raw:
-            exch = item.get("exch_seg", "")
-            sym = item.get("symbol", "")
-            name = item.get("name", "")
-            if exch in ("NSE", "BSE") and (sym.endswith("-EQ") or item.get("instrumenttype") == "AMXIDX"):
-                filtered.append({
-                    "sym": sym.replace("-EQ", ""),
-                    "tradingsymbol": sym,
-                    "name": name,
-                    "exch": exch,
-                    "token": item.get("token", ""),
-                    "lot": int(item.get("lotsize") or 1),
-                })
-        ALL_SCRIPS_CACHE = filtered
-    except Exception as e:
-        print("Scrip master load error:", e)
-    return ALL_SCRIPS_CACHE
-
-
-@app.get("/api/search")
-def search_all_symbols(q: str = "", limit: int = 25):
-    query = (q or "").strip().lower()
-    if len(query) < 2:
-        return {"ok": True, "results": []}
+    # 4. ALL-MARKET STOCK & COMMODITY SEARCH (NSE / BSE / MCX)
+    clean_q = re.sub(r"\b(batao|bata|kya|lu|lo|kharidu|bechu|buy|sell|price|rate|ka|ki|ke|me|mein|hai|signal|target|sl)\b", "", text).strip()
+    if not clean_q:
+        clean_q = text
 
     scrips = load_all_angel_scrips()
-    matches = []
-    for item in scrips:
-        if query in item["sym"].lower() or query in item["name"].lower():
-            matches.append(item)
-            if len(matches) >= limit:
-                break
-    return {"ok": True, "count": len(matches), "results": matches}
+    matches = [s for s in scrips if clean_q in s["sym"].lower() or clean_q in s["name"].lower()]
+
+    if matches:
+        item = matches[0]
+        s_sym = item["sym"]
+        s_name = item["name"]
+        s_exch = item["exch"]
+        s_token = item["token"]
+        s_tsym = item["tradingsymbol"]
+        s_lot = item["lot"]
+
+        # Live LTP fetch karne ki koshish
+        ltp = 0.0
+        src = "SIMULATED"
+        try:
+            ltp_res = get_live_ltp(exchange=s_exch, symbol=s_tsym, token=s_token)
+            if isinstance(ltp_res, dict) and ltp_res.get("ok") and ltp_res.get("data", {}).get("ltp"):
+                ltp = float(ltp_res["data"]["ltp"])
+                src = "LIVE_ANGEL"
+        except Exception:
+            pass
+
+        if ltp > 0:
+            t1, sl = round(ltp * 1.03, 2), round(ltp * 0.98, 2)
+            t2, sl2 = round(ltp * 1.06, 2), round(ltp * 0.96, 2)
+            price_block = (
+                f"• Live LTP: <b>₹{ltp}</b> ({src})<br>"
+                f"• Intraday Plan: Target <b style='color:#00c087;'>₹{t1}</b> | SL <b style='color:#f25c5c;'>₹{sl}</b><br>"
+                f"• Swing Plan: Target <b style='color:#00c087;'>₹{t2}</b> | SL <b style='color:#f25c5c;'>₹{sl2}</b>"
+            )
+        else:
+            price_block = "• Live LTP fetch nahi hua (market band ya token session error)."
+
+        kind = "Commodity (MCX)" if s_exch == "MCX" else f"Equity / Index ({s_exch})"
+        reply = (
+            f"🔎 <b>{s_sym}</b> — {s_name}<br>"
+            f"• Segment: <b>{kind}</b> | Token: <b>{s_token}</b> | Lot: <b>{s_lot}</b><br>"
+            f"• Trading Symbol: <b>{s_tsym}</b><br>"
+            f"{price_block}"
+        )
+        return {"ok": True, "symbol": s_sym, "exchange": s_exch, "token": s_token, "reply": reply}
+
+    return {
+        "ok": True,
+        "reply": f"⚠️ <b>'{q}'</b> Angel One ke NSE/BSE/MCX master list mein nahi mila. Kripya sahi naam ya symbol likho (jaise: <b>EXXARO</b>, <b>GREEN</b>, <b>GOLD</b>, <b>CRUDEOIL</b>, ya <b>SENSEX 82400 CE</b>)."
+    }
