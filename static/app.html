@@ -952,5 +952,31 @@
     setTimeout(window.scanInsideChart, 150);
   };
 </script>
+  <script>
+  // ===== SMART ASK AI BOT (HINDI / ENGLISH + FUND BASED STRIKE) =====
+  window.sendChat = async function() {
+    const inp = document.getElementById("chat-in");
+    const box = document.getElementById("chat-box");
+    const q = (inp.value || "").trim();
+    if (!q) return;
+
+    box.innerHTML += `<div class="msg user">${q}</div>`;
+    inp.value = "";
+    const loadingId = "ai-load-" + Date.now();
+    box.innerHTML += `<div class="msg bot" id="${loadingId}">Analyzing live Option Chain & your fund...</div>`;
+    box.scrollTop = box.scrollHeight;
+
+    try {
+      const res = await fetch(`/api/ai/ask?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const el = document.getElementById(loadingId);
+      if (el) el.innerHTML = data.reply || "Could not analyze right now.";
+    } catch (e) {
+      const el = document.getElementById(loadingId);
+      if (el) el.innerText = "Network error — please try again.";
+    }
+    box.scrollTop = box.scrollHeight;
+  };
+</script>
 </body>
 </html>
