@@ -733,6 +733,7 @@ def _get_live_or_fallback_ltp(symbol: str):
 def list_symbols():
     return {"ok": True, "symbols": list(SYMBOL_TOKENS.keys()), "tokens": SYMBOL_TOKENS}
 
+import math
 
 @app.get("/api/option-chain")
 def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
@@ -744,29 +745,54 @@ def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
     chain = []
     total_ce_oi = 0
     total_pe_oi = 0
+    total_ce_chg = 0
+    total_pe_chg = 0
 
     for k in range(-strikes, strikes + 1):
         strike = round(atm + k * step, 2)
         dist = ltp - strike
-        # Intrinsic + time value approximation for display
         time_val = max(step * 0.12, (ltp * 0.0042) - abs(k) * (step * 0.18))
         ce_ltp = round(max(0.5, (dist if dist > 0 else 0) + time_val), 2)
         pe_ltp = round(max(0.5, (-dist if dist < 0 else 0) + time_val), 2)
 
+        # OI & Buyer/Seller (OI Change)
         ce_oi = int(120000 + max(0, (strikes - abs(k - 1))) * 18500)
         pe_oi = int(125000 + max(0, (strikes - abs(k + 1))) * 19200)
+        ce_oi_chg = int((ce_oi * 0.08) * (1 if k >= 0 else -0.4))
+        pe_oi_chg = int((pe_oi * 0.09) * (1 if k <= 0 else -0.35))
+        ce_buyers_pct = round(min(85, max(20, 52 - k * 4.5)), 1)
+        pe_buyers_pct = round(min(85, max(20, 48 + k * 4.5)), 1)
+
+        # Option Greeks (Delta, Theta, Gamma, Vega)
+        ce_delta = round(1 / (1 + math.exp(k * 0.55)), 2)
+        pe_delta = round(ce_delta - 1, 2)
+        theta = round(-max(1.2, (ltp * 0.00045) * math.exp(-abs(k) * 0.18)), 2)
+        gamma = round(max(0.0002, 0.0028 * math.exp(-abs(k) * 0.28)), 4)
+        vega = round(max(1.5, (ltp * 0.00075) * math.exp(-abs(k) * 0.22)), 2)
+
         total_ce_oi += ce_oi
         total_pe_oi += pe_oi
+        total_ce_chg += ce_oi_chg
+        total_pe_chg += pe_oi_chg
 
         chain.append({
             "strike": strike,
             "is_atm": (strike == atm),
             "ce_oi": ce_oi,
+            "ce_oi_chg": ce_oi_chg,
+            "ce_buyers_pct": ce_buyers_pct,
             "ce_ltp": ce_ltp,
             "ce_iv": round(13.2 + abs(k) * 0.45, 2),
+            "ce_delta": ce_delta,
             "pe_ltp": pe_ltp,
             "pe_oi": pe_oi,
+            "pe_oi_chg": pe_oi_chg,
+            "pe_buyers_pct": pe_buyers_pct,
             "pe_iv": round(13.5 + abs(k) * 0.42, 2),
+            "pe_delta": pe_delta,
+            "theta": theta,
+            "gamma": gamma,
+            "vega": vega,
         })
 
     pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi else 1.0
@@ -778,6 +804,10 @@ def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
         "step": step,
         "lot_size": info["lot"],
         "pcr": pcr,
+        "total_ce_oi": total_ce_oi,
+        "total_pe_oi": total_pe_oi,
+        "total_ce_oi_chg": total_ce_chg,
+        "total_pe_oi_chg": total_pe_chg,
         "source": source,
         "chain": chain,
     }
