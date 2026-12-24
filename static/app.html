@@ -791,5 +791,520 @@
     updateAuthUI();
     renderAll();
   </script>
+  <!-- DEDICATED FULL-SCREEN SYMBOL / INDEX DETAIL PAGE (Angel One Style) -->
+<div id="detail-screen" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:1200; flex-direction:column; overflow-y:auto;">
+  <!-- Header -->
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button onclick="closeDetailScreen()" style="background:none; border:none; color:var(--text); font-size:22px; cursor:pointer;">&#8592;</button>
+      <span id="ds-header-title" style="font-size:16px; font-weight:700;">Market Indices</span>
+    </div>
+    <span class="live-pill"><span class="live-dot"></span> LIVE</span>
+  </div>
+
+  <!-- Top Mini Index Strip inside Detail Page -->
+  <div class="ticker-strip" id="ds-ticker-strip"></div>
+
+  <!-- Main Price Info -->
+  <div style="padding:14px 14px 4px; display:flex; justify-content:space-between; align-items:flex-start;">
+    <div>
+      <div id="ds-sym" style="font-size:20px; font-weight:800;">NIFTY</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+        <span id="ds-sym-sub">NIFTY</span> <span class="tag-cat" id="ds-ex">NSE</span>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div id="ds-price" style="font-size:20px; font-weight:800;" class="down">₹25,309.60</div>
+      <div id="ds-chg" style="font-size:12px; font-weight:600; margin-top:2px;" class="down">-216.40 (-0.85%)</div>
+    </div>
+  </div>
+
+  <!-- Live Line/Area Chart -->
+  <div style="padding:8px 12px;">
+    <canvas id="ds-line-chart" width="400" height="190" style="width:100%; height:190px; display:block;"></canvas>
+  </div>
+
+  <!-- Timeframe Row + Charts Button -->
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 12px 12px; border-bottom:1px solid var(--border); gap:6px; overflow-x:auto;">
+    <div style="display:flex; gap:6px;" id="ds-tf-row">
+      <button class="pill active" onclick="setDetailTF('1D', this)">1D</button>
+      <button class="pill" onclick="setDetailTF('1W', this)">1W</button>
+      <button class="pill" onclick="setDetailTF('1M', this)">1M</button>
+      <button class="pill" onclick="setDetailTF('1Y', this)">1Y</button>
+      <button class="pill" onclick="setDetailTF('5Y', this)">5Y</button>
+      <button class="pill" onclick="setDetailTF('All', this)">All</button>
+    </div>
+    <button onclick="openProChartStudio()" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">&#128202; Charts</button>
+  </div>
+
+  <!-- Primary Action Buttons -->
+  <div style="display:flex; gap:10px; padding:12px 14px;" id="ds-action-btns">
+    <button class="btn-primary btn-green" style="margin:0;" onclick="dsQuickOrder('BUY CALL')">&#8593; BUY CALL</button>
+    <button class="btn-primary btn-red" style="margin:0;" onclick="dsQuickOrder('BUY PUT')">&#8595; BUY PUT</button>
+  </div>
+
+  <!-- Dynamic Tabs (Stock / F&O / ETF) -->
+  <div style="display:flex; border-bottom:1px solid var(--border); background:var(--surface);" id="ds-tabs"></div>
+
+  <!-- Tab Body -->
+  <div id="ds-tab-body" style="padding:14px; padding-bottom:84px; flex:1;"></div>
+
+  <!-- Sticky Bottom Bar (Option Chain + Charts) -->
+  <div style="position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:1210; height:56px;">
+    <button id="ds-btn-oc" onclick="openOptionChainScreen()" style="flex:1; background:none; border:none; border-right:1px solid var(--border); color:#93c5fd; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+      &#128279; OPTION CHAIN
+    </button>
+    <button onclick="openProChartStudio()" style="flex:1; background:none; border:none; color:#93c5fd; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+      &#128202; CHARTS
+    </button>
+  </div>
+</div>
+
+<!-- DEDICATED FULL-SCREEN OPTION CHAIN PAGE -->
+<div id="oc-screen" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:1300; flex-direction:column; overflow-y:auto;">
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button onclick="document.getElementById('oc-screen').style.display='none'" style="background:none; border:none; color:var(--text); font-size:22px; cursor:pointer;">&#8592;</button>
+      <span id="ocs-title" style="font-size:16px; font-weight:700;">NIFTY Option Chain</span>
+    </div>
+    <span id="ocs-pcr" style="font-size:11px; color:var(--green); font-weight:700;">PCR: 1.08</span>
+  </div>
+  <div style="padding:10px;">
+    <div class="card" style="padding:0; overflow-x:auto;">
+      <table class="oc-table" id="ocs-table"></table>
+    </div>
+  </div>
+</div>
+
+<!-- DEDICATED FULL-SCREEN PRO CHART STUDIO (WITH DRAWING & STUDY TOOLS) -->
+<div id="chart-studio" style="display:none; position:fixed; inset:0; background:#090d14; z-index:1400; flex-direction:column;">
+  <!-- Top Bar -->
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#111827; border-bottom:1px solid #1f2937;">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button onclick="document.getElementById('chart-studio').style.display='none'" style="background:none; border:none; color:#f9fafb; font-size:20px; cursor:pointer;">&#8592;</button>
+      <div>
+        <div id="cs-sym" style="font-size:14px; font-weight:800; color:#fff;">NIFTY</div>
+        <div id="cs-ltp" style="font-size:11px; color:#00c087;">₹25,309.60</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:5px;" id="cs-tf-row">
+      <button class="pill active" onclick="setStudioTF('1m', this)">1m</button>
+      <button class="pill" onclick="setStudioTF('5m', this)">5m</button>
+      <button class="pill" onclick="setStudioTF('15m', this)">15m</button>
+      <button class="pill" onclick="setStudioTF('1H', this)">1H</button>
+      <button class="pill" onclick="setStudioTF('1D', this)">1D</button>
+    </div>
+  </div>
+
+  <!-- Drawing / Study Toolbar -->
+  <div style="display:flex; gap:6px; padding:8px 10px; background:#0f172a; border-bottom:1px solid #1f2937; overflow-x:auto; align-items:center;">
+    <button class="pill active" id="tool-none" onclick="setDrawTool('none', this)">&#128070; Cursor</button>
+    <button class="pill" id="tool-trend" onclick="setDrawTool('trend', this)">&#128208; Trendline</button>
+    <button class="pill" id="tool-hline" onclick="setDrawTool('hline', this)">&#8213; H-Line</button>
+    <button class="pill" id="tool-rect" onclick="setDrawTool('rect', this)">&#9645; Zone Box</button>
+    <button class="pill" onclick="undoDrawing()">&#8617; Undo</button>
+    <button class="pill" onclick="clearDrawings()" style="color:#f87171;">&#128465; Clear</button>
+  </div>
+
+  <!-- Indicators Toggle Bar -->
+  <div style="display:flex; gap:6px; padding:6px 10px; background:#0b1120; border-bottom:1px solid #1f2937; overflow-x:auto;">
+    <button class="pill active" id="ind-ema" onclick="toggleInd('ema', this)">EMA 20</button>
+    <button class="pill" id="ind-sma" onclick="toggleInd('sma', this)">SMA 50</button>
+    <button class="pill" id="ind-bb" onclick="toggleInd('bb', this)">Bollinger Bands</button>
+    <button class="pill" id="ind-vwap" onclick="toggleInd('vwap', this)">VWAP</button>
+    <button class="pill" id="ind-rsi" onclick="toggleInd('rsi', this)">RSI Panel</button>
+  </div>
+
+  <!-- Interactive Canvas Area -->
+  <div style="flex:1; position:relative; overflow:hidden; touch-action:none;">
+    <canvas id="studio-canvas" style="width:100%; height:100%; display:block;"></canvas>
+    <div id="draw-hint" style="position:absolute; top:8px; left:10px; font-size:11px; color:#94a3b8; background:rgba(0,0,0,0.55); padding:4px 8px; border-radius:6px;">
+      Tip: Select Trendline / H-Line / Zone Box and drag on chart to draw!
+    </div>
+  </div>
+</div>
+
+<script>
+  // Capability map: kaunse symbols mein Option Chain (F&O) aur ETF dono hain
+  const OPTION_SYMBOLS = new Set(["NIFTY", "SENSEX", "BANKNIFTY", "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "SBIN", "BHARTIARTL", "ITC", "LT", "KOTAKBANK", "TATAMOTORS", "NTPC", "ONGC", "POWERGRID", "WIPRO", "JSWSTEEL", "SUNPHARMA", "INDIGO", "ADANIENT", "NIFTY FUT", "BANKNIFTY FUT", "RELIANCE FUT"]);
+  const ETF_MAP = {
+    "NIFTY": [{ sym: "NIFTYBEES", desc: "Nippon India ETF Nifty 50", price: 274.80, pct: 0.45 }, { sym: "JUNIORBEES", desc: "Nippon Nifty Next 50", price: 712.30, pct: 0.62 }],
+    "BANKNIFTY": [{ sym: "BANKBEES", desc: "Nippon India ETF Bank", price: 538.90, pct: 0.22 }],
+    "GOLD MCX": [{ sym: "GOLDBEES", desc: "Nippon India ETF Gold", price: 65.40, pct: 0.58 }],
+    "SILVER MCX": [{ sym: "SILVERBEES", desc: "Nippon India ETF Silver", price: 89.20, pct: 0.89 }],
+    "TCS": [{ sym: "ITBEES", desc: "Nippon India ETF IT", price: 44.15, pct: -0.35 }],
+    "INFY": [{ sym: "ITBEES", desc: "Nippon India ETF IT", price: 44.15, pct: -0.35 }]
+  };
+
+  let dsAsset = null, dsIsIdx = false, dsActiveTab = "fno", dsTF = "1D";
+
+  // Override openChartModal to open the new full-screen Angel One style page
+  window.openChartModal = function(sym, isIndex) {
+    dsIsIdx = !!isIndex;
+    dsAsset = isIndex ? indices.find(i => i.sym === sym) : marketAssets.find(a => a.sym === sym);
+    if (!dsAsset) return;
+    currentAsset = dsAsset;
+
+    const hasOC = OPTION_SYMBOLS.has(dsAsset.sym);
+    const hasETF = !!ETF_MAP[dsAsset.sym];
+
+    document.getElementById("ds-header-title").innerText = isIndex ? "Market Indices" : dsAsset.cat + " Details";
+    document.getElementById("ds-sym").innerText = dsAsset.sym;
+    document.getElementById("ds-sym-sub").innerText = dsAsset.sym;
+    document.getElementById("ds-ex").innerText = dsAsset.ex || "NSE";
+    const cls = dsAsset.pct >= 0 ? "up" : "down";
+    const sign = dsAsset.pct >= 0 ? "+" : "";
+    const chgVal = dsAsset.chg !== undefined ? dsAsset.chg : (dsAsset.price * dsAsset.pct / 100);
+    document.getElementById("ds-price").className = cls;
+    document.getElementById("ds-price").innerText = "₹" + fmt(dsAsset.price);
+    document.getElementById("ds-chg").className = cls;
+    document.getElementById("ds-chg").innerText = `${sign}${fmt(chgVal)} (${sign}${dsAsset.pct.toFixed(2)}%)`;
+
+    // Mini top ticker inside detail screen
+    document.getElementById("ds-ticker-strip").innerHTML = indices.map(i => {
+      const c = i.pct >= 0 ? "up" : "down", s = i.pct >= 0 ? "+" : "";
+      return `<div class="idx-card" onclick="openChartModal('${i.sym}', true)">
+        <div class="idx-top"><span>${i.sym}</span><span class="exp-tag">${i.expiry}</span></div>
+        <div class="idx-val ${c}">${fmt(i.price)}<span class="idx-chg">${s}${i.pct.toFixed(2)}%</span></div>
+      </div>`;
+    }).join("");
+
+    // Action buttons (BUY CALL/PUT for F&O/Index, BUY/SELL for Cash/Stocks)
+    document.getElementById("ds-action-btns").innerHTML = (isIndex || dsAsset.cat === "FNO")
+      ? `<button class="btn-primary btn-green" style="margin:0;" onclick="dsQuickOrder('BUY CALL')">&#8593; BUY CALL</button>
+         <button class="btn-primary btn-red" style="margin:0;" onclick="dsQuickOrder('BUY PUT')">&#8595; BUY PUT</button>`
+      : `<button class="btn-primary btn-green" style="margin:0;" onclick="dsQuickOrder('BUY')">&#8593; BUY</button>
+         <button class="btn-primary btn-red" style="margin:0;" onclick="dsQuickOrder('SELL')">&#8595; SELL</button>`;
+
+    // Dynamic tabs: Stock, F&O (if available), ETF (if available)
+    const tabs = [{ id: "stock", label: "Stock" }];
+    if (hasOC) tabs.push({ id: "fno", label: "F&O" });
+    if (hasETF) tabs.push({ id: "etf", label: "ETF" });
+
+    // Default tab selection
+    dsActiveTab = hasOC ? "fno" : "stock";
+    document.getElementById("ds-tabs").innerHTML = tabs.map(t =>
+      `<button onclick="switchDetailTab('${t.id}')" id="dstab-${t.id}" style="flex:1; padding:12px 6px; background:none; border:none; border-bottom:3px solid ${t.id===dsActiveTab?'var(--accent)':'transparent'}; color:${t.id===dsActiveTab?'var(--text)':'var(--muted)'}; font-weight:700; font-size:13px; cursor:pointer;">${t.label}</button>`
+    ).join("");
+
+    // Bottom sticky Option Chain button visibility
+    document.getElementById("ds-btn-oc").style.display = hasOC ? "flex" : "none";
+
+    document.getElementById("detail-screen").style.display = "flex";
+    renderDetailTabBody();
+    drawDetailLineChart(dsAsset.price, dsAsset.pct >= 0);
+  };
+
+  function closeDetailScreen() {
+    document.getElementById("detail-screen").style.display = "none";
+  }
+
+  function switchDetailTab(id) {
+    dsActiveTab = id;
+    document.querySelectorAll("#ds-tabs button").forEach(b => {
+      const act = b.id === "dstab-" + id;
+      b.style.borderBottomColor = act ? "var(--accent)" : "transparent";
+      b.style.color = act ? "var(--text)" : "var(--muted)";
+    });
+    renderDetailTabBody();
+  }
+
+  function setDetailTF(tf, btn) {
+    dsTF = tf;
+    btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    if (dsAsset) drawDetailLineChart(dsAsset.price, dsAsset.pct >= 0);
+  }
+
+  function renderDetailTabBody() {
+    const body = document.getElementById("ds-tab-body");
+    const s = dsAsset;
+    if (dsActiveTab === "fno") {
+      const step = s.step || (s.price > 1000 ? 20 : 10);
+      const atm = Math.round(s.price / step) * step;
+      body.innerHTML = `<div style="font-size:14px; font-weight:700; margin-bottom:10px;">Most Popular Options</div>
+        <div class="stock-list">
+          ${[
+            { label: `${s.sym} ${atm} PE`, price: (s.price*0.0045).toFixed(2), chg: "+56.11%", up: true },
+            { label: `${s.sym} ${atm+step} PE`, price: (s.price*0.0054).toFixed(2), chg: "+56.59%", up: true },
+            { label: `${s.sym} ${atm} CE`, price: (s.price*0.0062).toFixed(2), chg: "-39.98%", up: false }
+          ].map(o => `<div class="stock-row" onclick="openOptionChainScreen()">
+            <div><div class="s-sym">${o.label}</div><div class="s-sub">29-Dec-26 · Expiry</div></div>
+            <div><div class="s-ltp ${o.up?'up':'down'}">₹${o.price}</div><div class="s-chg ${o.up?'up':'down'}">${o.chg}</div></div>
+          </div>`).join("")}
+        </div>`;
+    } else if (dsActiveTab === "etf") {
+      const list = ETF_MAP[s.sym] || [];
+      body.innerHTML = `<div style="font-size:14px; font-weight:700; margin-bottom:10px;">Related ETFs</div>
+        <div class="stock-list">` + list.map(e => `
+          <div class="stock-row" onclick="openChartModal('${e.sym}', false)">
+            <div><div class="s-sym">${e.sym}</div><div class="s-sub">${e.desc}</div></div>
+            <div><div class="s-ltp ${e.pct>=0?'up':'down'}">₹${fmt(e.price)}</div><div class="s-chg ${e.pct>=0?'up':'down'}">${e.pct>=0?'+':''}${e.pct}%</div></div>
+          </div>`).join("") + `</div>`;
+    } else {
+      const lv = calcLevels(s);
+      body.innerHTML = `
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">AI Trade Plan (Entry / Target / SL / TSL)</div>
+        <div class="trade-grid">
+          <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(lv.entry)}</div></div>
+          <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(lv.tgt)}</div></div>
+          <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(lv.sl)}</div></div>
+          <div class="t-box"><div class="t-lbl">TRAIL SL</div><div class="t-val" style="color:var(--gold);">₹${fmt(lv.tsl)}</div></div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Indicators &amp; Footprint</div>
+          <div class="fp-row"><span class="up">Buy ${s.buyPct}%</span><div class="fp-bar"><div class="fp-buy" style="width:${s.buyPct}%"></div><div class="fp-sell" style="width:${100-s.buyPct}%"></div></div><span class="down">Sell ${100-s.buyPct}%</span></div>
+          <div style="font-size:12px; color:var(--muted); margin-top:8px;">RSI (14): <strong>${s.rsi}</strong> · Trend: <strong>${s.supertrend}</strong> · Signal: <strong>${s.sig}</strong></div>
+        </div>`;
+    }
+  }
+
+  function drawDetailLineChart(base, isUp) {
+    const c = document.getElementById("ds-line-chart");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    const N = 48, pts = [];
+    let p = base * (isUp ? 0.992 : 1.008);
+    for (let i = 0; i < N; i++) {
+      p += (Math.random() - (isUp ? 0.46 : 0.54)) * (base * 0.0025);
+      pts.push(p);
+    }
+    pts[N-1] = base;
+    const max = Math.max(...pts), min = Math.min(...pts), rng = max - min || 1;
+    const color = isUp ? "#00c087" : "#f25c5c";
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      const x = (i / (N - 1)) * (W - 16) + 4;
+      const y = 14 + ((max - v) / rng) * (H - 28);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    // Pulsing end dot
+    const ex = W - 12, ey = 14 + ((max - pts[N-1]) / rng) * (H - 28);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(ex, ey, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function dsQuickOrder(side) {
+    if (!dsAsset) return;
+    paperOrders.unshift({ sym: dsAsset.sym, side, price: dsAsset.price, qty: 1, tsl: dsAsset.price * 0.99 });
+    notifications.unshift(`Order Placed: ${side} ${dsAsset.sym} @ ₹${fmt(dsAsset.price)}`);
+    closeDetailScreen(); switchTab("orders"); renderAll();
+  }
+
+  function openOptionChainScreen() {
+    if (!dsAsset) return;
+    document.getElementById("ocs-title").innerText = dsAsset.sym + " Option Chain";
+    const step = dsAsset.step || (dsAsset.price > 1000 ? 20 : 10);
+    const atm = Math.round(dsAsset.price / step) * step;
+    let rows = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
+    for (let k = -5; k <= 5; k++) {
+      const strike = atm + k * step;
+      const diff = dsAsset.price - strike;
+      const ce = Math.max(5, (diff > 0 ? diff : 0) + 120 - Math.abs(k) * 14);
+      const pe = Math.max(5, (diff < 0 ? -diff : 0) + 115 - Math.abs(k) * 14);
+      rows += `<tr class="${k===0?'atm-row':''}"><td>${(14+Math.abs(k)*4).toFixed(1)}L</td><td class="up">₹${ce.toFixed(1)}</td><td class="strike-col">${strike}</td><td class="down">₹${pe.toFixed(1)}</td><td>${(16+Math.abs(k)*3.8).toFixed(1)}L</td></tr>`;
+    }
+    document.getElementById("ocs-table").innerHTML = rows;
+    document.getElementById("oc-screen").style.display = "flex";
+  }
+
+  // ===== FULL-SCREEN PRO CHART STUDIO (CANDLESTICK + DRAWING + INDICATORS) =====
+  let studioTF = "1m", drawTool = "none", drawings = [], activeDraw = null;
+  let inds = { ema: true, sma: false, bb: false, vwap: false, rsi: false };
+  let studioCandles = [];
+
+  function openProChartStudio() {
+    if (!dsAsset) return;
+    document.getElementById("cs-sym").innerText = dsAsset.sym;
+    document.getElementById("cs-ltp").innerText = "₹" + fmt(dsAsset.price);
+    document.getElementById("chart-studio").style.display = "flex";
+    generateStudioCandles();
+    resizeAndDrawStudio();
+  }
+
+  function setStudioTF(tf, btn) {
+    studioTF = tf;
+    btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    generateStudioCandles();
+    drawStudio();
+  }
+
+  function setDrawTool(tool, btn) {
+    drawTool = tool;
+    btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("draw-hint").innerText = tool === "none"
+      ? "Cursor active — pick Trendline, H-Line or Zone Box to draw."
+      : `Drawing ${tool.toUpperCase()} — touch & drag on chart!`;
+  }
+
+  function toggleInd(name, btn) {
+    inds[name] = !inds[name];
+    btn.classList.toggle("active", inds[name]);
+    drawStudio();
+  }
+
+  function undoDrawing() { drawings.pop(); drawStudio(); }
+  function clearDrawings() { drawings = []; drawStudio(); }
+
+  function generateStudioCandles() {
+    const base = dsAsset ? dsAsset.price : 25000;
+    studioCandles = [];
+    let p = base * 0.99;
+    const vol = base * (studioTF === "1D" ? 0.012 : studioTF === "1H" ? 0.007 : 0.003);
+    for (let i = 0; i < 42; i++) {
+      const open = p;
+      const close = open + (Math.random() - 0.48) * vol * 1.4;
+      const high = Math.max(open, close) + Math.random() * vol * 0.6;
+      const low = Math.min(open, close) - Math.random() * vol * 0.6;
+      studioCandles.push({ open, high, low, close });
+      p = close;
+    }
+    studioCandles[studioCandles.length - 1].close = base;
+  }
+
+  function resizeAndDrawStudio() {
+    const c = document.getElementById("studio-canvas");
+    if (!c) return;
+    c.width = c.parentElement.clientWidth || 380;
+    c.height = c.parentElement.clientHeight || 420;
+    drawStudio();
+  }
+
+  function drawStudio() {
+    const c = document.getElementById("studio-canvas");
+    if (!c || !studioCandles.length) return;
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const rsiH = inds.rsi ? 90 : 0;
+    const padT = 20, padB = 22 + rsiH, padR = 58;
+    const chartH = H - padT - padB;
+    const maxP = Math.max(...studioCandles.map(x => x.high));
+    const minP = Math.min(...studioCandles.map(x => x.low));
+    const rng = maxP - minP || 1;
+    const yOf = v => padT + ((maxP - v) / rng) * chartH;
+
+    // Grid
+    ctx.strokeStyle = "rgba(148,163,184,0.14)";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px sans-serif";
+    for (let g = 0; g <= 5; g++) {
+      const y = padT + (chartH / 5) * g;
+      const val = maxP - (rng / 5) * g;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(val.toFixed(0), W - padR + 5, y + 3);
+    }
+
+    // Candles
+    const N = studioCandles.length;
+    const stepX = (W - padR - 10) / N;
+    const cw = Math.max(3, stepX * 0.6);
+    studioCandles.forEach((d, i) => {
+      const x = 6 + i * stepX;
+      const up = d.close >= d.open;
+      ctx.strokeStyle = ctx.fillStyle = up ? "#00c087" : "#f25c5c";
+      ctx.beginPath(); ctx.moveTo(x + cw/2, yOf(d.high)); ctx.lineTo(x + cw/2, yOf(d.low)); ctx.stroke();
+      const t = yOf(Math.max(d.open, d.close)), b = yOf(Math.min(d.open, d.close));
+      ctx.fillRect(x, t, cw, Math.max(2, b - t));
+    });
+
+    // Indicator helper
+    const plotLine = (vals, color, lw=1.6) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = 6 + i * stepX + cw/2;
+        if (i === 0) ctx.moveTo(x, yOf(v)); else ctx.lineTo(x, yOf(v));
+      });
+      ctx.stroke();
+    };
+
+    if (inds.ema) {
+      let e = studioCandles[0].close;
+      plotLine(studioCandles.map(d => (e = d.close * 0.2 + e * 0.8)), "#3b82f6", 1.8);
+    }
+    if (inds.sma) {
+      plotLine(studioCandles.map((_, i) => {
+        const sl = studioCandles.slice(Math.max(0, i-9), i+1);
+        return sl.reduce((a,b) => a + b.close, 0) / sl.length;
+      }), "#f59e0b", 1.6);
+    }
+    if (inds.vwap) {
+      let cum = 0;
+      plotLine(studioCandles.map((d, i) => { cum += (d.high + d.low + d.close)/3; return cum / (i+1); }), "#a855f7", 1.5);
+    }
+    if (inds.bb) {
+      const mid = studioCandles.map((_, i) => {
+        const sl = studioCandles.slice(Math.max(0, i-7), i+1);
+        return sl.reduce((a,b) => a + b.close, 0) / sl.length;
+      });
+      const dev = (maxP - minP) * 0.08;
+      plotLine(mid.map(v => v + dev), "rgba(56,189,248,0.6)", 1);
+      plotLine(mid.map(v => v - dev), "rgba(56,189,248,0.6)", 1);
+    }
+
+    // RSI Sub-Panel
+    if (inds.rsi) {
+      const ry0 = H - rsiH + 6;
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, ry0, W - padR, rsiH - 10);
+      ctx.strokeStyle = "#334155"; ctx.strokeRect(0, ry0, W - padR, rsiH - 10);
+      ctx.fillStyle = "#94a3b8"; ctx.fillText("RSI (14)", 6, ry0 + 12);
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.4; ctx.beginPath();
+      studioCandles.forEach((_, i) => {
+        const r = 35 + Math.sin(i * 0.45) * 22 + (Math.random()-0.5)*6;
+        const x = 6 + i * stepX + cw/2;
+        const y = ry0 + ((100 - r)/100) * (rsiH - 16);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    // User Manual Drawings
+    const allD = activeDraw ? [...drawings, activeDraw] : drawings;
+    allD.forEach(dr => {
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      if (dr.tool === "trend") {
+        ctx.beginPath(); ctx.moveTo(dr.x1, dr.y1); ctx.lineTo(dr.x2, dr.y2); ctx.stroke();
+      } else if (dr.tool === "hline") {
+        ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, dr.y2); ctx.lineTo(W - padR, dr.y2); ctx.stroke(); ctx.setLineDash([]);
+      } else if (dr.tool === "rect") {
+        ctx.fillStyle = "rgba(56,189,248,0.18)";
+        ctx.fillRect(dr.x1, dr.y1, dr.x2 - dr.x1, dr.y2 - dr.y1);
+        ctx.strokeRect(dr.x1, dr.y1, dr.x2 - dr.x1, dr.y2 - dr.y1);
+      }
+    });
+  }
+
+  // Pointer events for Touch + Mouse drawing
+  const sc = document.getElementById("studio-canvas");
+  const getPos = e => {
+    const r = sc.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  };
+  sc.addEventListener("pointerdown", e => {
+    if (drawTool === "none") return;
+    const p = getPos(e);
+    activeDraw = { tool: drawTool, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+    drawStudio();
+  });
+  sc.addEventListener("pointermove", e => {
+    if (!activeDraw) return;
+    const p = getPos(e);
+    activeDraw.x2 = p.x; activeDraw.y2 = p.y;
+    drawStudio();
+  });
+  sc.addEventListener("pointerup", () => {
+    if (!activeDraw) return;
+    drawings.push(activeDraw);
+    activeDraw = null;
+    drawStudio();
+  });
+</script>
 </body>
 </html>
