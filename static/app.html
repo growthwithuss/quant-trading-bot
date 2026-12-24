@@ -1053,8 +1053,8 @@
     const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
     const e = (exch || "NSE").toUpperCase();
 
-    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTY";
-    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKNIFTY";
+    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTYBEES";
+    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKBEES";
     if (s === "FINNIFTY") return "NSE:CNXFINANCE";
     if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
     if (s === "SENSEX") return "BSE:SENSEX";
