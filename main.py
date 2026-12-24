@@ -869,3 +869,102 @@ def ai_scan_symbol(symbol: str = "NIFTY", style: str = "intraday"):
         "stop_loss": sl,
         "reason": reason,
     }
+import re
+
+@app.get("/api/ai/ask")
+def ask_ai_bot(q: str = "", fund: float = 0.0):
+    text = (q or "").lower()
+
+    # 1. Language detect (Hinglish/Hindi vs English)
+    hinglish_words = ["konsi", "kaunsi", "kya", "lu", "lo", "batao", "bata", "kitna", "mera", "mere", "pass", "hai", "chahiye", "me", "mein", "fund"]
+    is_hi = any(w in text.split() for w in hinglish_words)
+
+    # 2. Symbol detect
+    sym = "NIFTY"
+    for s in SYMBOL_TOKENS.keys():
+        if s.lower() in text:
+            sym = s
+            break
+    if "bank nifty" in text:
+        sym = "BANKNIFTY"
+
+    # 3. Fund/Budget extract (agar query mein likha ho jaise "10000" ya "10k")
+    if fund <= 0:
+        m_k = re.search(r"(\d+(?:\.\d+)?)\s*k", text)
+        m_num = re.search(r"(?:rs\.?|₹|fund|budget|capital|rupay|rupee)?\s*(\d{3,7})", text)
+        if m_k:
+            fund = float(m_k.group(1)) * 1000
+        elif m_num:
+            fund = float(m_num.group(1))
+        else:
+            fund = 15000.0  # default assumption
+
+    # 4. Option Chain fetch & CE/PE decide
+    oc = get_option_chain(symbol=sym, strikes=10)
+    lot = oc["lot_size"]
+    pcr = oc["pcr"]
+    spot = oc["spot"]
+    chain = oc["chain"]
+
+    if pcr >= 1.05:
+        side = "CE"
+        trend_hi, trend_en = "Bullish (Tezi)", "Bullish"
+    elif pcr <= 0.95:
+        side = "PE"
+        trend_hi, trend_en = "Bearish (Mandi)", "Bearish"
+    else:
+        side = "CE" if "ce" in text or "call" in text else ("PE" if "pe" in text or "put" in text else "CE")
+        trend_hi, trend_en = "Sideways / Neutral", "Sideways / Neutral"
+
+    # 5. User ke fund mein fit hone wali best strike dhoondo (ATM se closest)
+    affordable = []
+    for r in chain:
+        ltp = r["ce_ltp"] if side == "CE" else r["pe_ltp"]
+        cost = round(ltp * lot, 2)
+        if cost <= fund and ltp >= 2.0:
+            affordable.append((abs(r["strike"] - oc["atm"]), r["strike"], ltp, cost))
+
+    affordable.sort(key=lambda x: x[0])
+
+    if affordable:
+        _, best_strike, best_ltp, one_lot_cost = affordable[0]
+        max_lots = int(fund // one_lot_cost)
+        t1 = round(best_ltp * 1.18, 2)
+        sl = round(best_ltp * 0.88, 2)
+        if is_hi:
+            reply = (
+                f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend_hi}</b>)<br>"
+                f"💰 Aapka Fund: <b>₹{int(fund):,}</b> (Lot size: {lot})<br><br>"
+                f"✅ Best Setup: <b>{sym} {best_strike} {side}</b><br>"
+                f"• Premium (LTP): <b>₹{best_ltp}</b><br>"
+                f"• 1 Lot Cost: <b>₹{int(one_lot_cost):,}</b> ({max_lots} lot aapke fund mein fit honge)<br>"
+                f"• Target: <b style='color:#00c087;'>₹{t1}</b> | Stop-Loss: <b style='color:#f25c5c;'>₹{sl}</b><br>"
+                f"<i>Note: Ye PCR-based technical estimate hai, trade se pehle apna risk check zaroor karein.</i>"
+            )
+        else:
+            reply = (
+                f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend_en}</b>)<br>"
+                f"💰 Your Fund: <b>₹{int(fund):,}</b> (Lot size: {lot})<br><br>"
+                f"✅ Suggested Setup: <b>{sym} {best_strike} {side}</b><br>"
+                f"• Premium (LTP): <b>₹{best_ltp}</b><br>"
+                f"• 1 Lot Cost: <b>₹{int(one_lot_cost):,}</b> (fits {max_lots} lot(s) in your budget)<br>"
+                f"• Target: <b style='color:#00c087;'>₹{t1}</b> | Stop-Loss: <b style='color:#f25c5c;'>₹{sl}</b><br>"
+                f"<i>Note: This is a PCR-based technical estimate; always verify your risk before trading.</i>"
+            )
+    else:
+        # Sabse sasti strike dikhao agar fund bahut kam ho
+        cheapest = min(chain, key=lambda r: r["ce_ltp"] if side == "CE" else r["pe_ltp"])
+        c_ltp = cheapest["ce_ltp"] if side == "CE" else cheapest["pe_ltp"]
+        c_cost = round(c_ltp * lot, 2)
+        if is_hi:
+            reply = (
+                f"⚠️ <b>₹{int(fund):,}</b> mein {sym} ka koi option fit nahi ho raha (Lot size: {lot}).<br>"
+                f"Sabse sasti strike <b>{sym} {cheapest['strike']} {side}</b> (₹{c_ltp}) ke liye kam se kam <b>₹{int(c_cost):,}</b> chahiye."
+            )
+        else:
+            reply = (
+                f"⚠️ No {sym} {side} option fits within <b>₹{int(fund):,}</b> (Lot size: {lot}).<br>"
+                f"The cheapest strike <b>{sym} {cheapest['strike']} {side}</b> (₹{c_ltp}) requires at least <b>₹{int(c_cost):,}</b>."
+            )
+
+    return {"ok": True, "symbol": sym, "side": side, "fund": fund, "reply": reply}
