@@ -1111,5 +1111,76 @@
       }
     };
   </script>
+  <script>
+  // ===== ALL 5,600+ MARKET SYMBOLS & TOKENS IN SEARCH & WATCHLIST =====
+  window.renderSearch = async function(q) {
+    const resBox = document.getElementById("search-results");
+    if (!resBox) return;
+    const ql = (q || "").trim();
+
+    resBox.innerHTML = `<div style="padding:14px; font-size:12px; color:var(--muted);">Loading from 5,600+ NSE/BSE/MCX symbols...</div>`;
+    try {
+      const r = await fetch(`/api/search?q=${encodeURIComponent(ql)}&limit=50`);
+      const d = await r.json();
+      if (!d.results || d.results.length === 0) {
+        resBox.innerHTML = `<div style="padding:14px; font-size:12px; color:var(--red);">No symbol found for "${ql}" (Total Market Scrips: ${d.total || 0})</div>`;
+        return;
+      }
+      resBox.innerHTML = `
+        <div style="padding:8px 12px; font-size:11px; color:var(--accent); background:var(--surface-2); border-bottom:1px solid var(--border);">
+          Showing ${d.results.length} of <b>${d.total}</b> Market Symbols (NSE · BSE · MCX)
+        </div>
+        ${d.results.map(s => `
+          <div class="list-row" onclick="openSearchedStock('${s.sym}','${s.exch}','${s.token}','${s.tradingsymbol}')">
+            <div>
+              <div class="l-sym">${s.sym} <span style="font-size:10px; color:var(--muted);">(${s.exch})</span></div>
+              <div class="l-sub">${s.name} · Lot: ${s.lot}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; font-weight:700; color:var(--accent);">Token: ${s.token}</div>
+              <div class="l-sub">${s.tradingsymbol}</div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    } catch (e) {
+      resBox.innerHTML = `<div style="padding:14px; font-size:12px; color:var(--red);">Search API error — check backend.</div>`;
+    }
+  };
+
+  // Watchlist mein bhi "All Market (5600+)" load karne ka button add karo
+  window.loadFullMarketPage = async function(page = 1, exch = "") {
+    const wl = document.getElementById("wl-list");
+    if (!wl) return;
+    wl.innerHTML = `<div style="padding:14px; font-size:12px; color:var(--muted);">Loading all market symbols & tokens...</div>`;
+    try {
+      const r = await fetch(`/api/all-symbols?page=${page}&size=100&exch=${encodeURIComponent(exch)}`);
+      const d = await r.json();
+      wl.innerHTML = `
+        <div style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center; background:var(--surface-2); border-bottom:1px solid var(--border); font-size:11px;">
+          <span>Total: <b>${d.total}</b> Symbols · Page <b>${d.page}</b></span>
+          <div style="display:flex; gap:6px;">
+            ${page > 1 ? `<button class="pill" onclick="loadFullMarketPage(${page - 1}, '${exch}')">◀ Prev</button>` : ""}
+            <button class="pill active" onclick="loadFullMarketPage(${page + 1}, '${exch}')">Next 100 ▶</button>
+          </div>
+        </div>
+        ${(d.items || []).map(s => `
+          <div class="list-row" onclick="openSearchedStock('${s.sym}','${s.exch}','${s.token}','${s.tradingsymbol}')">
+            <div>
+              <div class="l-sym">${s.sym}</div>
+              <div class="l-sub">${s.exch} · ${s.name}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; font-weight:700; color:var(--accent);">Token: ${s.token}</div>
+              <div class="l-sub">Lot: ${s.lot}</div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    } catch (e) {
+      wl.innerHTML = `<div style="padding:14px; color:var(--red);">Failed to load market symbols.</div>`;
+    }
+  };
+</script>
 </body>
 </html>
