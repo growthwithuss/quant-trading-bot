@@ -1044,5 +1044,124 @@
     }
   };
 </script>
+  <!-- TradingView Chart Library -->
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+
+<script>
+  // 1. HAR STOCK / INDEX / COMMODITY KO SAHI TRADINGVIEW SYMBOL MEIN CONVERT KARO
+  window.getTVSymbol = function(sym, exch) {
+    const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
+    const e = (exch || "NSE").toUpperCase();
+
+    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTY";
+    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKNIFTY";
+    if (s === "FINNIFTY") return "NSE:CNXFINANCE";
+    if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
+    if (s === "SENSEX") return "BSE:SENSEX";
+
+    if (e === "MCX" || ["GOLD", "SILVER", "CRUDEOIL", "NATURALGAS", "COPPER", "ZINC"].some(c => s.includes(c))) {
+      if (s.includes("GOLD")) return "MCX:GOLD1!";
+      if (s.includes("SILVER")) return "MCX:SILVER1!";
+      if (s.includes("CRUDE")) return "MCX:CRUDEOIL1!";
+      if (s.includes("NATURAL")) return "MCX:NATURALGAS1!";
+      if (s.includes("COPPER")) return "MCX:COPPER1!";
+      if (s.includes("ZINC")) return "MCX:ZINC1!";
+      return "MCX:" + s + "1!";
+    }
+    return `${e === "BSE" ? "BSE" : "NSE"}:${s}`;
+  };
+
+  // 2. FULL TRADINGVIEW CHART (OHLC, High/Low, Open/Close, Volume, Indicators)
+  window.loadTradingViewChart = function(sym, exch) {
+    let wrap = document.getElementById("tv-chart-wrap");
+    if (!wrap) {
+      const host = document.getElementById("detail-chart") || document.getElementById("detail-screen") || document.body;
+      wrap = document.createElement("div");
+      wrap.id = "tv-chart-wrap";
+      wrap.style.cssText = "width:100%; height:520px; margin:12px 0; border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;";
+      host.prepend(wrap);
+    } else {
+      wrap.style.height = "520px";
+    }
+    wrap.innerHTML = `<div id="tv_live_container" style="width:100%; height:100%;"></div>`;
+
+    const tvSym = window.getTVSymbol(sym, exch);
+    if (typeof TradingView !== "undefined") {
+      new TradingView.widget({
+        "autosize": true,
+        "symbol": tvSym,
+        "interval": "5",
+        "timezone": "Asia/Kolkata",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#0f1623",
+        "enable_publishing": false,
+        "hide_top_toolbar": false,
+        "hide_side_toolbar": false,
+        "hide_legend": false,
+        "withdateranges": true,
+        "allow_symbol_change": true,
+        "save_image": false,
+        "details": true,
+        "studies": ["Volume@tv-basicstudies"],
+        "container_id": "tv_live_container"
+      });
+    } else {
+      wrap.innerHTML = `<div style="padding:20px; color:#f25c5c;">TradingView library load nahi hui — page refresh karein.</div>`;
+    }
+  };
+
+  // 3. HAR INDEX KI ALAG-ALAG OPTION CHAIN
+  window.openOptionChainFor = async function(sym) {
+    const cleanSym = (sym || "NIFTY").toUpperCase().replace(" 50", "").replace(" BANK", "BANK").trim();
+    const mapped = cleanSym === "NIFTYBANK" ? "BANKNIFTY" : cleanSym;
+
+    const ocBox = document.getElementById("oc-body") || document.getElementById("option-chain-box");
+    if (ocBox) ocBox.innerHTML = `<div style="padding:14px; color:var(--muted);">Loading <b>${mapped}</b> live Option Chain...</div>`;
+
+    try {
+      const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(mapped)}&strikes=12`);
+      const d = await res.json();
+      if (typeof renderOCTable === "function") {
+        renderOCTable(d);
+      } else if (ocBox && d.chain) {
+        ocBox.innerHTML = `
+          <div style="padding:8px 10px; font-size:12px; background:#141c2c; border-bottom:1px solid #2a3348;">
+            <b>${mapped}</b> · Spot: ₹${d.spot} · PCR: <b>${d.pcr}</b> · Lot: <b>${d.lot_size}</b> · Expiry: <b style="color:var(--accent);">${d.expiry || "Nearest"}</b>
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%; font-size:12px; border-collapse:collapse; text-align:right;">
+              <thead><tr style="color:var(--muted); border-bottom:1px solid #2a3348;">
+                <th style="padding:6px;">CE LTP</th><th>Strike</th><th style="padding:6px;">PE LTP</th>
+              </tr></thead>
+              <tbody>
+                ${d.chain.map(r => `<tr style="border-bottom:1px solid #1e2638;">
+                  <td style="padding:6px; color:#00c087;">₹${r.ce_ltp}</td>
+                  <td style="padding:6px; text-align:center; font-weight:700;">${r.strike}</td>
+                  <td style="padding:6px; color:#f25c5c;">₹${r.pe_ltp}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    } catch (e) {
+      if (ocBox) ocBox.innerHTML = `<div style="padding:14px; color:#f25c5c;">${mapped} Option Chain load error.</div>`;
+    }
+  };
+
+  // 4. AUTO-HOOK: DETAIL KHULTE HI TRADINGVIEW CHART + SAHI OPTION CHAIN LOAD HO
+  const _origOpenDetail = window.openDetail;
+  window.openDetail = function(item) {
+    if (typeof _origOpenDetail === "function") _origOpenDetail(item);
+    const sym = item?.sym || "NIFTY";
+    const exch = item?.exch || "NSE";
+    window.loadTradingViewChart(sym, exch);
+
+    if (["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX", "MIDCPNIFTY"].includes(sym.toUpperCase())) {
+      window.openOptionChainFor(sym);
+    }
+  };
+</script>
 </body>
 </html>
