@@ -872,7 +872,38 @@ def ai_scan_symbol(symbol: str = "NIFTY", style: str = "intraday"):
         "reason": reason,
     }
 import re
+import urllib.request
+import json
 
+ALL_SCRIPS_CACHE = []
+
+def load_all_angel_scrips():
+    global ALL_SCRIPS_CACHE
+    if ALL_SCRIPS_CACHE:
+        return ALL_SCRIPS_CACHE
+    try:
+        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        filtered = []
+        for item in raw:
+            exch = item.get("exch_seg", "")
+            sym = item.get("symbol", "")
+            name = item.get("name", "")
+            if (exch in ("NSE", "BSE") and (sym.endswith("-EQ") or item.get("instrumenttype") == "AMXIDX")) or (exch == "MCX" and item.get("instrumenttype") in ("FUTCOM", "OPTFUT")):
+                filtered.append({
+                    "sym": sym.replace("-EQ", ""),
+                    "tradingsymbol": sym,
+                    "name": name,
+                    "exch": exch,
+                    "token": item.get("token", ""),
+                    "lot": int(item.get("lotsize") or 1),
+                })
+        ALL_SCRIPS_CACHE = filtered
+    except Exception as e:
+        print("Scrip master load error:", e)
+    return ALL_SCRIPS_CACHE
 @app.get("/api/ai/ask")
 def ask_ai_bot(q: str = "", fund: float = 0.0):
     text = (q or "").lower().strip()
