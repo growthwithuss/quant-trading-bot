@@ -663,3 +663,28 @@ setInterval(() => { analyze(); }, 60000);
 @app.get("/app")
 def serve_app():
     return FileResponse("static/app.html")
+    import os
+import pyotp
+from SmartApi import SmartConnect
+
+def get_angel_session():
+    api_key = os.getenv("ANGEL_API_KEY")
+    client_id = os.getenv("ANGEL_CLIENT_ID")
+    mpin = os.getenv("ANGEL_MPIN")
+    totp_secret = os.getenv("ANGEL_TOTP_SECRET")
+
+    obj = SmartConnect(api_key=api_key)
+    totp = pyotp.TOTP(totp_secret).now()
+    data = obj.generateSession(client_id, mpin, totp)
+    if not data.get("status"):
+        raise Exception(f"SmartAPI login failed: {data.get('message')}")
+    return obj
+
+@app.get("/api/live/ltp")
+def get_live_ltp(exchange: str = "NSE", symbol: str = "RELIANCE-EQ", token: str = "2885"):
+    try:
+        obj = get_angel_session()
+        res = obj.ltpData(exchange, symbol, token)
+        return {"ok": True, "data": res.get("data", {})}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
