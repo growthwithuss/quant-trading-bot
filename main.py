@@ -1000,7 +1000,8 @@ def load_all_angel_scrips():
     global ALL_SCRIPS_CACHE
     if ALL_SCRIPS_CACHE:
         return ALL_SCRIPS_CACHE
-            LOT_SIZE_CACHE = {}
+
+LOT_SIZE_CACHE = {}
 
 def get_live_lot_size(symbol: str, default_lot: int = 1):
     sym = symbol.upper()
