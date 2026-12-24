@@ -1,1369 +1,596 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>QuantAI Pro — Smart Trading App</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            bg: '#0b0f19',
-            card: '#131926',
-            cardHover: '#1a2234',
-            borderDark: '#232c40',
-            emeraldBrand: '#10b981',
-            cyanBrand: '#06b6d4',
-            sellRed: '#ef4444',
-          }
-        }
-      }
-    }
-  </script>
+  <title>QuantAI Pro</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #0e131b;
+      --surface: #181f2b;
+      --surface-2: #212a39;
+      --border: #2a3446;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #00c087;
+      --red: #f25c5c;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.16);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at top, #131b2e 0%, #070a12 60%, #05070c 100%);
-      color: #f1f5f9;
-      font-family: 'Inter', system-ui, sans-serif;
-      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: 108px;
+      padding-bottom: 72px;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow-x: hidden;
     }
 
-    /* Mobile App Frame */
-    .app-shell {
-      width: 100%;
-      max-width: 430px;
-      height: 100vh;
-      max-height: 900px;
-      background-color: #0b0f19;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.06);
+    /* Top Header */
+    .top-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+      background: #131924;
+      border-bottom: 1px solid var(--border);
     }
-    @media (min-width: 500px) {
-      .app-shell {
-        height: 850px;
-        border-radius: 36px;
-        border: 6px solid #161d2e;
-      }
+    .header-row {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 52px; padding: 0 14px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .menu-btn {
+      background: none; border: none; color: var(--text);
+      font-size: 22px; cursor: pointer; padding: 4px;
+    }
+    .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .live-pill {
+      font-size: 11px; font-weight: 700; color: var(--green);
+      background: rgba(0,192,135,0.12); border: 1px solid rgba(0,192,135,0.3);
+      padding: 3px 8px; border-radius: 20px; display: flex; align-items: center; gap: 5px;
+    }
+    .live-dot {
+      width: 6px; height: 6px; background: var(--green); border-radius: 50%;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Live Index Ticker Strip */
+    .ticker-strip {
+      display: flex; overflow-x: auto; gap: 12px;
+      padding: 8px 14px; background: #0f1520;
+      border-top: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .ticker-strip::-webkit-scrollbar { display: none; }
+    .idx-card {
+      flex: 0 0 auto; min-width: 155px;
+      padding-right: 12px; border-right: 1px solid var(--border);
+    }
+    .idx-card:last-child { border-right: none; }
+    .idx-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .expiry-tag { font-size: 10px; color: #93c5fd; background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; }
+    .idx-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
+    .idx-chg { font-size: 11px; margin-left: 4px; font-weight: 600; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+
+    /* Pages */
+    .page { display: none; padding: 14px; }
+    .page.active { display: block; }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 16px 0 10px;
+    }
+    .section-head h3 { font-size: 15px; font-weight: 700; }
+    .section-head span { font-size: 12px; color: #60a5fa; font-weight: 600; }
+
+    /* Search Bar */
+    .search-box {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 10px;
+      font-size: 14px; margin-bottom: 12px; outline: none;
     }
 
-    /* Screens & Transitions */
-    .screen {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateX(24px);
-      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      background-color: #0b0f19;
+    /* Horizontal Cards (Market) */
+    .h-scroll { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .mini-card {
+      flex: 0 0 140px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
     }
-    .screen.active {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(0);
-      z-index: 10;
+    .mini-sym { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .mini-price { font-size: 15px; font-weight: 700; }
+    .mini-chg { font-size: 11px; margin-top: 3px; font-weight: 600; }
+
+    /* Pill Tabs */
+    .pill-row { display: flex; gap: 8px; margin: 10px 0 12px; overflow-x: auto; scrollbar-width: none; }
+    .pill {
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
     }
-    .screen.fade-only {
-      transform: scale(0.98);
+    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+
+    /* Watchlist Rows */
+    .stock-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stock-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 14px; border-bottom: 1px solid var(--border);
     }
-    .screen.fade-only.active {
-      transform: scale(1);
+    .stock-row:last-child { border-bottom: none; }
+    .s-left .s-sym { font-size: 14px; font-weight: 700; }
+    .s-left .s-ex { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .s-right { text-align: right; }
+    .s-right .s-ltp { font-size: 14px; font-weight: 700; }
+    .s-right .s-chg { font-size: 11px; margin-top: 2px; font-weight: 600; }
+
+    /* Dashboard AI Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .signal-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+    }
+    .sig-buy { background: rgba(0,192,135,0.16); color: var(--green); }
+    .sig-sell { background: rgba(242,92,92,0.16); color: var(--red); }
+    .sig-hold { background: rgba(234,179,8,0.16); color: #facc15; }
+
+    /* Empty State (Orders/Positions) */
+    .empty-box {
+      text-align: center; padding: 48px 20px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; margin-top: 12px;
+    }
+    .empty-box h4 { font-size: 16px; margin-bottom: 6px; }
+    .empty-box p { font-size: 13px; color: var(--muted); }
+
+    /* Portfolio */
+    .port-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    }
+    .btn-outline {
+      background: transparent; border: 1px solid var(--accent); color: #60a5fa;
+      padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
 
-    /* Splash Animations */
-    @keyframes pulseRing {
-      0% { transform: scale(0.88); opacity: 0.7; }
-      50% { transform: scale(1.18); opacity: 0.15; }
-      100% { transform: scale(0.88); opacity: 0.7; }
+    /* Bottom Navigation Bar (5 Tabs) */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: #131924; border-top: 1px solid var(--border);
+      display: flex; z-index: 900;
     }
-    @keyframes glowFloat {
-      0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 16px rgba(16,185,129,0.5)); }
-      50% { transform: translateY(-4px); filter: drop-shadow(0 0 28px rgba(6,182,212,0.7)); }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; color: var(--muted); font-size: 10px; font-weight: 600;
+      cursor: pointer; background: none; border: none;
     }
-    @keyframes loadBar {
-      0% { width: 0%; }
-      40% { width: 55%; }
-      80% { width: 88%; }
-      100% { width: 100%; }
+    .nav-item .nav-ic { font-size: 18px; }
+    .nav-item.active { color: #60a5fa; }
+
+    /* Side Drawer */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; }
+    .drawer {
+      position: fixed; top: 0; left: -290px; width: 280px; height: 100%;
+      background: #131924; border-right: 1px solid var(--border);
+      z-index: 1001; transition: left 0.25s ease;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .splash-ring {
-      animation: pulseRing 2.2s ease-in-out infinite;
+    .drawer.open { left: 0; }
+    .drawer-head { padding: 20px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .drawer-item {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      font-size: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer;
     }
-    .splash-logo {
-      animation: glowFloat 2.4s ease-in-out infinite;
-    }
-    .splash-progress {
-      animation: loadBar 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .drawer-foot {
+      padding: 14px 16px; border-top: 1px solid var(--border);
+      text-align: center; font-size: 12px; color: var(--muted);
     }
 
-    /* Checkmark draw animation */
-    @keyframes popIn {
-      0% { transform: scale(0.6); opacity: 0; }
-      70% { transform: scale(1.08); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
+    /* Modals */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 1100; align-items: center; justify-content: center; padding: 16px;
     }
-    .pop-in { animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-    /* Custom Scrollbar */
-    .scroll-clean::-webkit-scrollbar { width: 4px; }
-    .scroll-clean::-webkit-scrollbar-track { background: transparent; }
-    .scroll-clean::-webkit-scrollbar-thumb { background: #232c40; border-radius: 99px; }
-
-    /* OTP inputs */
-    .otp-box:focus {
-      outline: none;
-      border-color: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 380px; padding: 20px;
     }
-
-    /* Subtle Toggle Switch */
-    .toggle-track {
-      width: 44px;
-      height: 24px;
-      border-radius: 999px;
-      background: #232c40;
-      position: relative;
-      transition: background 0.25s ease;
-      cursor: pointer;
+    .modal input {
+      width: 100%; padding: 10px; margin: 6px 0; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
     }
-    .toggle-track.on { background: #10b981; }
-    .toggle-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #fff;
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    .btn-primary {
+      width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 8px;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
     }
-    .toggle-track.on .toggle-thumb { transform: translateX(20px); }
+    .btn-green { background: var(--green); color: #052e16; }
   </style>
 </head>
 <body>
 
-  <!-- Mobile-First App Shell -->
-  <div class="app-shell" id="appShell">
-
-    <!-- Toast Notification Banner (No alert()) -->
-    <div id="toast" class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-card border border-borderDark text-xs font-medium text-white shadow-2xl opacity-0 transition-opacity duration-300 flex items-center gap-2 max-w-[360px]">
-      <span id="toastDot" class="w-2 h-2 rounded-full bg-emeraldBrand shrink-0"></span>
-      <span id="toastMsg">Notification</span>
+  <!-- Top Header + Live Index Strip -->
+  <div class="top-header">
+    <div class="header-row">
+      <div class="header-left">
+        <button class="menu-btn" onclick="toggleDrawer()">&#9776;</button>
+        <span class="brand">QuantAI Pro</span>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span> LIVE</div>
     </div>
+    <div class="ticker-strip" id="index-strip"></div>
+  </div>
 
-    <!-- ========================================================= -->
-    <!-- SCREEN 1: SPLASH SCREEN (LAUNCH ANIMATION)                -->
-    <!-- ========================================================= -->
-    <section id="screen-splash" class="screen fade-only active items-center justify-between p-8 cursor-pointer" onclick="skipSplash()">
-      <div class="pt-6 text-xs tracking-widest uppercase text-slate-500 font-semibold">Institutional AI Terminal</div>
+  <!-- 1. MARKET PAGE -->
+  <div id="page-market" class="page active">
+    <input class="search-box" placeholder="Search for Nifty, Sensex, Stocks..." oninput="filterWatchlist(this.value)" />
 
-      <div class="relative flex flex-col items-center justify-center">
-        <!-- Pulsing Rings -->
-        <div class="absolute w-44 h-44 rounded-full border border-emeraldBrand/30 splash-ring"></div>
-        <div class="absolute w-56 h-56 rounded-full border border-cyanBrand/20 splash-ring" style="animation-delay: 0.4s;"></div>
+    <div class="section-head"><h3>Stocks You're Interested In</h3><span>Live</span></div>
+    <div class="h-scroll" id="interested-cards"></div>
 
-        <!-- Glowing Logo Mark -->
-        <div class="splash-logo w-24 h-24 rounded-3xl bg-gradient-to-br from-emeraldBrand to-cyanBrand p-[2px] shadow-2xl">
-          <div class="w-full h-full rounded-[22px] bg-[#0b0f19] flex items-center justify-center">
-            <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
-              <path d="M8 32L17 21L25 27L38 12" stroke="url(#logoGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M30 12H38V20" stroke="#06b6d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="17" cy="21" r="2.8" fill="#10b981"/>
-              <circle cx="25" cy="27" r="2.8" fill="#10b981"/>
-              <defs>
-                <linearGradient id="logoGrad" x1="8" y1="32" x2="38" y2="12" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#10b981"/>
-                  <stop offset="1" stop-color="#06b6d4"/>
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-        </div>
+    <div class="section-head"><h3>Top Movers</h3><span id="mover-label">Gainers</span></div>
+    <div class="pill-row">
+      <button class="pill active" onclick="switchMovers('gainers', this)">Gainers</button>
+      <button class="pill" onclick="switchMovers('losers', this)">Losers</button>
+      <button class="pill" onclick="switchMovers('all', this)">Large Cap</button>
+    </div>
+    <div class="h-scroll" id="mover-cards"></div>
 
-        <h1 class="mt-7 text-3xl font-extrabold tracking-tight text-white">
-          Quant<span class="text-transparent bg-clip-text bg-gradient-to-r from-emeraldBrand to-cyanBrand">AI</span> Pro
-        </h1>
-        <p class="mt-1.5 text-sm text-slate-400">Precision Signals • Smart Execution</p>
+    <div class="card" style="margin-top:14px;">
+      <div style="font-size:13px; font-weight:700; margin-bottom:4px;">QuantAI Pro Market Desk</div>
+      <div style="font-size:12px; color:var(--muted);">Real-time simulated ticks active. Developed by <strong style="color:#60a5fa;">@growth_with_us</strong></div>
+    </div>
+  </div>
+
+  <!-- 2. DASHBOARD PAGE -->
+  <div id="page-dashboard" class="page">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Paper Capital</div>
+        <div class="kpi-val up">₹1,00,000</div>
       </div>
-
-      <div class="w-full pb-6 flex flex-col items-center gap-3">
-        <div class="w-48 h-1.5 bg-slate-800/80 rounded-full overflow-hidden">
-          <div id="splashBar" class="h-full bg-gradient-to-r from-emeraldBrand to-cyanBrand rounded-full splash-progress"></div>
-        </div>
-        <span class="text-[11px] text-slate-500">Tap anywhere to continue</span>
+      <div class="kpi">
+        <div class="kpi-label">Today's P&amp;L</div>
+        <div class="kpi-val" id="dash-pnl">+₹0.00</div>
       </div>
-    </section>
+    </div>
+    <div class="section-head"><h3>AI Live Analysis Signals</h3><span>Auto-refresh</span></div>
+    <div class="stock-list" id="ai-signals-list"></div>
+  </div>
 
-    <!-- ========================================================= -->
-    <!-- SCREEN 2: ONBOARDING / PROCESS SCREEN                     -->
-    <!-- ========================================================= -->
-    <section id="screen-onboarding" class="screen p-6 justify-between">
-      <!-- Top Bar -->
-      <div class="flex items-center justify-between pt-2">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emeraldBrand to-cyanBrand flex items-center justify-center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b0f19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-8"/></svg>
-          </div>
-          <span class="font-bold text-sm tracking-tight">QuantAI Pro</span>
-        </div>
-        <button onclick="goToScreen('screen-kyc')" class="text-xs font-medium text-slate-400 hover:text-white px-2 py-1 rounded-lg transition">
-          Skip
-        </button>
+  <!-- 3. ORDERS & POSITIONS PAGE -->
+  <div id="page-orders" class="page">
+    <div class="pill-row" style="margin-top:0;">
+      <button class="pill active" onclick="switchOrderTab('positions', this)">Positions</button>
+      <button class="pill" onclick="switchOrderTab('orders', this)">Orders</button>
+    </div>
+    <div id="orders-content">
+      <div class="empty-box">
+        <h4>No open positions right now</h4>
+        <p>Place an order to create a position.</p>
       </div>
+    </div>
+    <div class="card" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:13px; font-weight:600;">Total P&amp;L</span>
+      <span style="font-size:15px; font-weight:700;">₹0.00</span>
+    </div>
+  </div>
 
-      <!-- Slide Card Container -->
-      <div class="flex-1 flex flex-col items-center justify-center my-4">
-        <div id="onboardingCard" class="w-full bg-card border border-borderDark rounded-3xl p-6 text-center shadow-xl transition-all duration-300">
-          <!-- Icon container updated dynamically -->
-          <div id="onbIcon" class="w-20 h-20 mx-auto rounded-2xl bg-emeraldBrand/10 border border-emeraldBrand/25 flex items-center justify-center mb-6">
-          </div>
-          <span id="onbBadge" class="inline-block text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-emeraldBrand/10 text-emeraldBrand mb-3">
-            Step 1 of 3
-          </span>
-          <h2 id="onbTitle" class="text-2xl font-bold text-white leading-snug">
-            AI Ensemble Signals
-          </h2>
-          <p id="onbDesc" class="mt-3 text-sm text-slate-400 leading-relaxed">
-            Real-time probability-based market insights powered by Random Forest & Gradient Boosting models on NSE stocks.
-          </p>
+  <!-- 4. WATCHLIST PAGE -->
+  <div id="page-watchlist" class="page">
+    <input class="search-box" placeholder="Search in Watchlist..." oninput="filterWatchlist(this.value)" />
+    <div class="pill-row">
+      <button class="pill active">mywatchlist</button>
+      <button class="pill">NIFTY 50</button>
+      <button class="pill">Options</button>
+      <button class="pill">MCX</button>
+    </div>
+    <div class="stock-list" id="watchlist-rows"></div>
+  </div>
 
-          <!-- Mini visual preview pill -->
-          <div id="onbPreview" class="mt-6 p-3.5 rounded-2xl bg-bg/80 border border-borderDark flex items-center justify-between text-xs">
-          </div>
-        </div>
+  <!-- 5. PORTFOLIO PAGE -->
+  <div id="page-portfolio" class="page">
+    <div class="section-head" style="margin-top:0;"><h3>Holdings Overview</h3><span>Overview</span></div>
+    <div class="port-row">
+      <div><div style="font-size:14px; font-weight:700;">EQUITY</div><div style="font-size:12px; color:var(--muted);">Explore top equity picks</div></div>
+      <button class="btn-outline" onclick="switchTab('market')">EXPLORE</button>
+    </div>
+    <div class="port-row">
+      <div><div style="font-size:14px; font-weight:700;">MUTUAL FUNDS</div><div style="font-size:12px; color:var(--muted);">Start SIPs with just ₹500</div></div>
+      <button class="btn-outline">INVEST NOW</button>
+    </div>
+    <div class="port-row">
+      <div><div style="font-size:14px; font-weight:700;">BONDS</div><div style="font-size:12px; color:var(--muted);">Fixed income opportunities</div></div>
+      <button class="btn-outline">INVEST NOW</button>
+    </div>
+    <div class="card" style="text-align:center; color:var(--muted); font-size:12px;">
+      Developed by <strong style="color:#60a5fa;">@growth_with_us</strong>
+    </div>
+  </div>
 
-        <!-- Progress Dots -->
-        <div class="flex items-center gap-2 mt-6">
-          <button onclick="setOnboardingStep(0)" id="dot-0" class="h-2 w-7 rounded-full bg-emeraldBrand transition-all"></button>
-          <button onclick="setOnboardingStep(1)" id="dot-1" class="h-2 w-2 rounded-full bg-slate-700 transition-all"></button>
-          <button onclick="setOnboardingStep(2)" id="dot-2" class="h-2 w-2 rounded-full bg-slate-700 transition-all"></button>
-        </div>
+  <!-- Bottom Navigation (Exact 5 Tabs) -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="tab-market" onclick="switchTab('market')">
+      <span class="nav-ic">&#128200;</span><span>MARKET</span>
+    </button>
+    <button class="nav-item" id="tab-dashboard" onclick="switchTab('dashboard')">
+      <span class="nav-ic">&#129504;</span><span>DASHBOARD</span>
+    </button>
+    <button class="nav-item" id="tab-orders" onclick="switchTab('orders')">
+      <span class="nav-ic">&#128203;</span><span>ORDERS</span>
+    </button>
+    <button class="nav-item" id="tab-watchlist" onclick="switchTab('watchlist')">
+      <span class="nav-ic">&#11088;</span><span>WATCHLIST</span>
+    </button>
+    <button class="nav-item" id="tab-portfolio" onclick="switchTab('portfolio')">
+      <span class="nav-ic">&#128188;</span><span>PORTFOLIO</span>
+    </button>
+  </div>
+
+  <!-- Side Drawer (3-line Menu) -->
+  <div class="overlay" id="overlay" onclick="toggleDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div>
+      <div class="drawer-head">
+        <div style="font-size:16px; font-weight:700;" id="d-name">Guest User</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="d-email">Not logged in</div>
       </div>
+      <div class="drawer-item" onclick="openModal('modal-profile')">&#128100; My Profile</div>
+      <div class="drawer-item" onclick="openModal('modal-about')">&#8505;&#65039; About Us</div>
+      <div class="drawer-item" onclick="openModal('modal-contact')">&#128222; Contact &amp; Support</div>
+      <div class="drawer-item" id="d-auth" onclick="handleAuth()" style="color:#f87171; font-weight:700;">&#128274; Login</div>
+    </div>
+    <div class="drawer-foot">Developed by <strong style="color:#60a5fa;">@growth_with_us</strong></div>
+  </div>
 
-      <!-- Bottom CTA -->
-      <div class="pb-2 space-y-2.5">
-        <button id="onbNextBtn" onclick="nextOnboardingStep()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emeraldBrand to-cyanBrand text-[#062118] font-bold text-sm shadow-lg shadow-emeraldBrand/20 hover:opacity-95 active:scale-[0.99] transition">
-          Next Step
-        </button>
+  <!-- Profile Modal -->
+  <div class="modal-bg" id="modal-profile" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <h3>My Profile</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span>
       </div>
-    </section>
+      <input id="p-name" placeholder="Full Name" />
+      <input id="p-email" type="email" placeholder="Email Address" />
+      <input id="p-phone" type="tel" placeholder="Mobile Number" />
+      <input id="p-pan" placeholder="PAN Number" />
+      <input id="p-demat" placeholder="Demat / Client ID" />
+      <button class="btn-primary btn-green" onclick="saveProfile()">Save Information</button>
+      <p id="p-msg" style="color:var(--green); font-size:12px; text-align:center; margin-top:8px;"></p>
+    </div>
+  </div>
 
-    <!-- ========================================================= -->
-    <!-- SCREEN 3: DETAILS & KYC FORM SCREEN                       -->
-    <!-- ========================================================= -->
-    <section id="screen-kyc" class="screen">
-      <!-- Header -->
-      <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b border-borderDark/60">
-        <button onclick="goToScreen('screen-onboarding')" class="w-9 h-9 rounded-xl bg-card border border-borderDark flex items-center justify-center text-slate-300 hover:text-white">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div>
-          <h2 class="text-base font-bold text-white">Complete Your Profile</h2>
-          <p class="text-[11px] text-slate-400">Instant KYC Verification (18+ Only)</p>
-        </div>
+  <!-- About Modal -->
+  <div class="modal-bg" id="modal-about" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <h3>About Us</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span>
       </div>
+      <p style="font-size:13px; line-height:1.6; color:#cbd5e1; margin-bottom:12px;">
+        QuantAI Pro is a mobile-first trading and AI analytics dashboard built for real-time market tracking, watchlists, paper trading, and portfolio monitoring.
+      </p>
+      <p style="font-size:12px; color:var(--muted); border-top:1px solid var(--border); padding-top:10px;">
+        Developed by <strong style="color:#60a5fa;">@growth_with_us</strong>
+      </p>
+    </div>
+  </div>
 
-      <!-- Scrollable Form -->
-      <form id="kycForm" onsubmit="submitKYC(event)" class="flex-1 overflow-y-auto scroll-clean px-5 py-5 space-y-4">
-        <!-- Full Name -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name (as per PAN)</label>
-          <input id="kycName" type="text" placeholder="e.g. Aarav Sharma"
-            class="w-full px-3.5 py-3 rounded-xl bg-card border border-borderDark text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emeraldBrand focus:ring-2 focus:ring-emeraldBrand/20 transition" />
-          <p id="errName" class="hidden mt-1 text-[11px] text-sellRed">Please enter your full name.</p>
-        </div>
-
-        <!-- Mobile Number -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Mobile Number</label>
-          <div class="flex rounded-xl bg-card border border-borderDark overflow-hidden focus-within:border-emeraldBrand focus-within:ring-2 focus-within:ring-emeraldBrand/20 transition">
-            <span class="px-3.5 py-3 bg-slate-800/60 text-sm font-semibold text-slate-300 border-r border-borderDark flex items-center">+91</span>
-            <input id="kycMobile" type="tel" maxlength="10" placeholder="9876543210"
-              class="w-full px-3.5 py-3 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none" />
-          </div>
-          <p id="errMobile" class="hidden mt-1 text-[11px] text-sellRed">Enter a valid 10-digit Indian mobile number.</p>
-        </div>
-
-        <!-- PAN Card -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-medium text-slate-300">PAN Card Number</label>
-            <span class="text-[10px] text-emeraldBrand font-medium">Format: ABCDE1234F</span>
-          </div>
-          <input id="kycPan" type="text" maxlength="10" placeholder="ABCDE1234F" oninput="this.value = this.value.toUpperCase()"
-            class="w-full px-3.5 py-3 rounded-xl bg-card border border-borderDark text-sm text-white uppercase tracking-wider font-semibold placeholder-slate-500 focus:outline-none focus:border-emeraldBrand focus:ring-2 focus:ring-emeraldBrand/20 transition" />
-          <p id="errPan" class="hidden mt-1 text-[11px] text-sellRed">Enter a valid PAN (e.g. ABCDE1234F).</p>
-        </div>
-
-        <!-- Email Address -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
-          <input id="kycEmail" type="email" placeholder="you@example.com"
-            class="w-full px-3.5 py-3 rounded-xl bg-card border border-borderDark text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emeraldBrand focus:ring-2 focus:ring-emeraldBrand/20 transition" />
-          <p id="errEmail" class="hidden mt-1 text-[11px] text-sellRed">Enter a valid email address.</p>
-        </div>
-
-        <!-- Date of Birth / Age -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Date of Birth (Must be 18+)</label>
-          <input id="kycDob" type="date"
-            class="w-full px-3.5 py-3 rounded-xl bg-card border border-borderDark text-sm text-white focus:outline-none focus:border-emeraldBrand focus:ring-2 focus:ring-emeraldBrand/20 transition [color-scheme:dark]" />
-          <p id="errDob" class="hidden mt-1 text-[11px] text-sellRed">You must be at least 18 years old.</p>
-        </div>
-
-        <!-- Security Notice -->
-        <div class="p-3 rounded-xl bg-emeraldBrand/5 border border-emeraldBrand/20 flex items-start gap-2.5">
-          <svg class="w-4 h-4 text-emeraldBrand shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            Your KYC details are encrypted locally for this prototype. No real SMS or data leaves your browser.
-          </p>
-        </div>
-
-        <div class="pt-2 pb-4">
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emeraldBrand to-cyanBrand text-[#062118] font-bold text-sm shadow-lg shadow-emeraldBrand/20 hover:opacity-95 active:scale-[0.99] transition">
-            Send Verification OTP
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- SCREEN 4: OTP & EMAIL VERIFICATION SCREEN                 -->
-    <!-- ========================================================= -->
-    <section id="screen-otp" class="screen">
-      <!-- Header -->
-      <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b border-borderDark/60">
-        <button onclick="goToScreen('screen-kyc')" class="w-9 h-9 rounded-xl bg-card border border-borderDark flex items-center justify-center text-slate-300 hover:text-white">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div>
-          <h2 class="text-base font-bold text-white">Verify OTP & Email</h2>
-          <p class="text-[11px] text-slate-400">Sent to <span id="otpTargetPhone" class="text-slate-200 font-medium">+91 ••••••0000</span></p>
-        </div>
+  <!-- Contact Modal -->
+  <div class="modal-bg" id="modal-contact" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <h3>Contact &amp; Support</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span>
       </div>
+      <p style="font-size:13px; color:#cbd5e1; margin:6px 0;"><strong>Developer:</strong> @growth_with_us</p>
+      <p style="font-size:13px; color:#cbd5e1; margin:6px 0;"><strong>Email:</strong> support@quantaipro.in</p>
+      <p style="font-size:13px; color:#cbd5e1; margin:6px 0;"><strong>Hours:</strong> Mon–Fri, 9:00 AM – 6:00 PM IST</p>
+    </div>
+  </div>
 
-      <div class="flex-1 overflow-y-auto scroll-clean px-5 py-6 flex flex-col justify-between">
-        <div id="otpFormState" class="space-y-6">
-          <!-- Demo Mode Helper Chip -->
-          <div class="flex items-center justify-between p-3 rounded-xl bg-cyanBrand/10 border border-cyanBrand/25">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-cyanBrand animate-pulse"></span>
-              <span class="text-xs text-cyan-200 font-medium">Demo Mode: Use OTP <strong class="text-white tracking-wider">123456</strong></span>
-            </div>
-            <button type="button" onclick="autoFillOtp()" class="text-[11px] font-semibold text-cyanBrand hover:underline">
-              Auto-Fill
-            </button>
-          </div>
-
-          <!-- 6-Digit Mobile OTP Boxes -->
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-3">Enter 6-Digit Mobile OTP</label>
-            <div class="grid grid-cols-6 gap-2.5" id="otpBoxes">
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-              <input type="text" maxlength="1" inputmode="numeric" class="otp-box w-full h-12 rounded-xl bg-card border border-borderDark text-center text-lg font-bold text-white transition" />
-            </div>
-            <div class="mt-3 flex items-center justify-between text-xs">
-              <span id="errOtp" class="text-sellRed opacity-0 transition">Invalid OTP. Use 123456.</span>
-              <button type="button" id="resendBtn" onclick="resendOtp()" disabled class="text-slate-400 font-medium disabled:opacity-60">
-                Resend in <span id="resendTimer">30</span>s
-              </button>
-            </div>
-          </div>
-
-          <!-- Email Verification Card -->
-          <div class="p-4 rounded-2xl bg-card border border-borderDark flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-white">Email Verification</div>
-              <div id="otpTargetEmail" class="text-[11px] text-slate-400 truncate">you@example.com</div>
-            </div>
-            <button type="button" id="emailVerifyBtn" onclick="toggleEmailVerified()" class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emeraldBrand/15 text-emeraldBrand border border-emeraldBrand/30 hover:bg-emeraldBrand/25 transition">
-              Verify Email
-            </button>
-          </div>
-        </div>
-
-        <!-- Success Checkmark State -->
-        <div id="otpSuccessState" class="hidden flex-col items-center justify-center py-12 text-center pop-in">
-          <div class="w-20 h-20 rounded-full bg-emeraldBrand/15 border-2 border-emeraldBrand flex items-center justify-center mb-4">
-            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-          <h3 class="text-xl font-bold text-white">Identity Verified!</h3>
-          <p class="text-xs text-slate-400 mt-1.5">Redirecting to Demat Account setup...</p>
-        </div>
-
-        <div class="pt-4">
-          <button id="verifyOtpBtn" onclick="verifyOtp()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emeraldBrand to-cyanBrand text-[#062118] font-bold text-sm shadow-lg shadow-emeraldBrand/20 hover:opacity-95 active:scale-[0.99] transition">
-            Verify & Continue
-          </button>
-        </div>
+  <!-- Login Modal -->
+  <div class="modal-bg" id="modal-login" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <h3>Login</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span>
       </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- SCREEN 5: DEMAT ACCOUNT CONNECT SCREEN                    -->
-    <!-- ========================================================= -->
-    <section id="screen-demat" class="screen">
-      <!-- Header -->
-      <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b border-borderDark/60">
-        <button onclick="goToScreen('screen-otp')" class="w-9 h-9 rounded-xl bg-card border border-borderDark flex items-center justify-center text-slate-300 hover:text-white">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div>
-          <h2 class="text-base font-bold text-white">Connect Demat Account</h2>
-          <p class="text-[11px] text-slate-400">Enable automated broker execution</p>
-        </div>
-      </div>
-
-      <div class="flex-1 overflow-y-auto scroll-clean px-5 py-5 space-y-4">
-        <!-- Angel One Primary Selected Card -->
-        <div class="p-4 rounded-2xl bg-card border-2 border-emeraldBrand shadow-lg shadow-emeraldBrand/10">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-extrabold text-sm">
-                A1
-              </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-white">Angel One</span>
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emeraldBrand/15 text-emeraldBrand">SmartAPI</span>
-                </div>
-                <p class="text-[11px] text-slate-400">Primary • Instant ROBO Orders</p>
-              </div>
-            </div>
-            <div class="w-5 h-5 rounded-full bg-emeraldBrand flex items-center justify-center">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#062118" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            </div>
-          </div>
-
-          <!-- Credential Fields -->
-          <div id="angelCreds" class="mt-4 pt-4 border-t border-borderDark space-y-3">
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">Client ID</label>
-              <input id="angelClientId" type="text" placeholder="e.g. A123456"
-                class="w-full px-3 py-2.5 rounded-xl bg-bg border border-borderDark text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emeraldBrand" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">SmartAPI Key</label>
-              <input id="angelApiKey" type="password" placeholder="••••••••••••"
-                class="w-full px-3 py-2.5 rounded-xl bg-bg border border-borderDark text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emeraldBrand" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">TOTP Secret Key</label>
-              <input id="angelTotp" type="password" placeholder="Base32 Secret Key"
-                class="w-full px-3 py-2.5 rounded-xl bg-bg border border-borderDark text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emeraldBrand" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Zerodha Coming Soon -->
-        <div class="p-3.5 rounded-2xl bg-card/60 border border-borderDark flex items-center justify-between opacity-60">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs">ZK</div>
-            <div>
-              <div class="text-sm font-semibold text-white">Zerodha Kite</div>
-              <div class="text-[11px] text-slate-400">Kite Connect API</div>
-            </div>
-          </div>
-          <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Coming Soon</span>
-        </div>
-
-        <!-- Upstox Coming Soon -->
-        <div class="p-3.5 rounded-2xl bg-card/60 border border-borderDark flex items-center justify-between opacity-60">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-xs">UP</div>
-            <div>
-              <div class="text-sm font-semibold text-white">Upstox</div>
-              <div class="text-[11px] text-slate-400">Upstox Developer API</div>
-            </div>
-          </div>
-          <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Coming Soon</span>
-        </div>
-
-        <!-- Dry-Run Skip Toggle -->
-        <div class="p-3.5 rounded-2xl bg-card border border-borderDark flex items-center justify-between">
-          <div>
-            <div class="text-xs font-semibold text-white">Skip for now (Dry-Run Mode)</div>
-            <div class="text-[11px] text-slate-400">Practice with ₹1,00,000 paper balance</div>
-          </div>
-          <div id="dryRunToggle" onclick="toggleDryRunSkip()" class="toggle-track">
-            <div class="toggle-thumb"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer Button -->
-      <div class="p-5 pt-3 border-t border-borderDark/60">
-        <button id="connectDematBtn" onclick="connectDemat()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emeraldBrand to-cyanBrand text-[#062118] font-bold text-sm shadow-lg shadow-emeraldBrand/20 hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span id="connectBtnText">Connect Demat Account</span>
-          <span id="connectSpinner" class="hidden w-4 h-4 border-2 border-[#062118] border-t-transparent rounded-full animate-spin"></span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- SCREEN 6: MAIN PRO TRADING DASHBOARD                      -->
-    <!-- ========================================================= -->
-    <section id="screen-dashboard" class="screen">
-      <!-- Top App Header -->
-      <header class="px-4 pt-4 pb-3 flex items-center justify-between border-b border-borderDark bg-bg/95 backdrop-blur-md">
-        <div class="flex items-center gap-2.5">
-          <div id="userInitials" class="w-9 h-9 rounded-full bg-gradient-to-br from-emeraldBrand to-cyanBrand text-[#062118] font-extrabold text-xs flex items-center justify-center shadow">
-            QP
-          </div>
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span id="userDisplayName" class="text-xs font-bold text-white">Trader</span>
-              <span class="w-3.5 h-3.5 rounded-full bg-emeraldBrand/20 text-emeraldBrand flex items-center justify-center" title="Verified">
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5 mt-0.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emeraldBrand animate-pulse"></span>
-              <span class="text-[10px] text-slate-400 font-medium">NSE Live • Connected</span>
-            </div>
-          </div>
-        </div>
-
-        <button id="modeBadge" onclick="toggleLiveMode()" class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase border border-emeraldBrand/40 bg-emeraldBrand/15 text-emeraldBrand">
-          DRY-RUN
-        </button>
-      </header>
-
-      <!-- Scrollable Dashboard Body -->
-      <div class="flex-1 overflow-y-auto scroll-clean px-4 py-4 space-y-4">
-
-        <!-- TAB VIEW: HOME -->
-        <div id="tab-home" class="space-y-4">
-          <!-- KPI Row -->
-          <div class="grid grid-cols-2 gap-3">
-            <div class="p-3.5 rounded-2xl bg-card border border-borderDark">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cash Balance</div>
-              <div class="text-lg font-extrabold text-white mt-1">₹1,00,000</div>
-              <div class="text-[10px] text-emeraldBrand font-medium mt-0.5">+2.4% this week</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-card border border-borderDark flex flex-col justify-between">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Auto-Bot</span>
-                <div id="botToggle" onclick="toggleAutoBot()" class="toggle-track scale-90 origin-right">
-                  <div class="toggle-thumb"></div>
-                </div>
-              </div>
-              <div id="botStatusLabel" class="text-sm font-bold text-sellRed mt-1">OFF</div>
-              <div id="botSubLabel" class="text-[10px] text-slate-500">Tap switch to start</div>
-            </div>
-          </div>
-
-          <!-- Today's AI Signal Hero Card -->
-          <div class="p-4 rounded-2xl bg-gradient-to-br from-card to-[#0f172a] border border-borderDark shadow-lg">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Top AI Signal • 1D</span>
-                <div class="text-base font-bold text-white mt-0.5">NIFTY 50 <span class="text-xs font-medium text-slate-400">^NSEI</span></div>
-              </div>
-              <span class="px-3 py-1 rounded-xl bg-emeraldBrand/15 border border-emeraldBrand/30 text-emeraldBrand text-xs font-extrabold">
-                BUY • 74.2%
-              </span>
-            </div>
-
-            <div class="mt-3 flex items-baseline gap-2">
-              <span class="text-xl font-extrabold text-white">₹25,562.55</span>
-              <span class="text-xs font-semibold text-emeraldBrand">+184.20 (+0.73%)</span>
-            </div>
-
-            <!-- Interactive Mini Candlestick Canvas -->
-            <div class="mt-3 rounded-xl bg-bg/70 border border-borderDark/70 p-2">
-              <canvas id="miniChart" class="w-full h-32 block"></canvas>
-            </div>
-
-            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div class="p-2 rounded-xl bg-bg/60 border border-borderDark/60">
-                <div class="text-[9px] text-slate-400 uppercase">Stop-Loss</div>
-                <div class="text-xs font-bold text-sellRed mt-0.5">₹25,180</div>
-              </div>
-              <div class="p-2 rounded-xl bg-bg/60 border border-borderDark/60">
-                <div class="text-[9px] text-slate-400 uppercase">Target</div>
-                <div class="text-xs font-bold text-emeraldBrand mt-0.5">₹26,120</div>
-              </div>
-              <div class="p-2 rounded-xl bg-bg/60 border border-borderDark/60">
-                <div class="text-[9px] text-slate-400 uppercase">R : R</div>
-                <div class="text-xs font-bold text-cyanBrand mt-0.5">1 : 1.46</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Quick Action Buttons -->
-          <div class="grid grid-cols-2 gap-3">
-            <button onclick="showToast('Mock BUY order placed in Dry-Run mode!', 'emerald')" class="py-3 rounded-xl bg-emeraldBrand text-[#062118] font-bold text-xs shadow-lg shadow-emeraldBrand/20 active:scale-[0.98] transition">
-              BUY (Paper / ROBO)
-            </button>
-            <button onclick="showToast('Mock SELL order placed in Dry-Run mode!', 'red')" class="py-3 rounded-xl bg-sellRed text-white font-bold text-xs shadow-lg shadow-sellRed/20 active:scale-[0.98] transition">
-              SELL (Paper / ROBO)
-            </button>
-          </div>
-        </div>
-
-        <!-- TAB VIEW: AI SIGNALS -->
-        <div id="tab-signals" class="hidden space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live NSE AI Scanner</h3>
-          <div class="space-y-2.5" id="signalsList"></div>
-        </div>
-
-        <!-- TAB VIEW: AUTO-BOT -->
-        <div id="tab-bot" class="hidden space-y-3">
-          <div class="p-4 rounded-2xl bg-card border border-borderDark space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-white">QuantAI Execution Bot</span>
-              <span id="botTabBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sellRed/15 text-sellRed">STOPPED</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="p-2.5 rounded-xl bg-bg border border-borderDark">
-                <div class="text-[10px] text-slate-400">Min Probability</div>
-                <div class="font-bold text-white mt-0.5">60%</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-bg border border-borderDark">
-                <div class="text-[10px] text-slate-400">Max Daily Trades</div>
-                <div class="font-bold text-white mt-0.5">3 / day</div>
-              </div>
-            </div>
-            <button onclick="toggleAutoBot()" class="w-full py-2.5 rounded-xl bg-emeraldBrand/15 border border-emeraldBrand/30 text-emeraldBrand text-xs font-bold hover:bg-emeraldBrand/25 transition">
-              Toggle Auto-Bot Engine
-            </button>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-card border border-borderDark">
-            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Bot Activity Logs</div>
-            <div id="botLogs" class="space-y-1.5 text-[11px] font-mono text-slate-300">
-              <div class="text-slate-500">[09:15:00] System initialized in DRY-RUN mode.</div>
-              <div class="text-slate-500">[09:15:02] Angel One SmartAPI tokens loaded.</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB VIEW: PORTFOLIO -->
-        <div id="tab-portfolio" class="hidden space-y-3">
-          <div class="p-4 rounded-2xl bg-card border border-borderDark">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Portfolio Value</div>
-            <div class="text-2xl font-extrabold text-white mt-1">₹1,02,450.00</div>
-            <div class="text-xs font-semibold text-emeraldBrand mt-1">Day's P&L: +₹2,450.00 (+2.45%)</div>
-          </div>
-
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Open Positions</div>
-          <div class="p-3.5 rounded-2xl bg-card border border-borderDark flex items-center justify-between">
-            <div>
-              <div class="text-sm font-bold text-white">RELIANCE.NS</div>
-              <div class="text-[11px] text-slate-400">Qty: 10 • Avg: ₹2,912.00</div>
-            </div>
-            <div class="text-right">
-              <div class="text-xs font-bold text-emeraldBrand">+₹1,240.00</div>
-              <div class="text-[10px] text-emeraldBrand">+4.26%</div>
-            </div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-card border border-borderDark flex items-center justify-between">
-            <div>
-              <div class="text-sm font-bold text-white">TCS.NS</div>
-              <div class="text-[11px] text-slate-400">Qty: 5 • Avg: ₹4,085.00</div>
-            </div>
-            <div class="text-right">
-              <div class="text-xs font-bold text-emeraldBrand">+₹1,210.00</div>
-              <div class="text-[10px] text-emeraldBrand">+5.92%</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Bottom Navigation Bar -->
-      <nav class="px-2 py-2 border-t border-borderDark bg-bg/95 backdrop-blur-md grid grid-cols-4 gap-1">
-        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-emeraldBrand bg-emeraldBrand/10 transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-          <span class="text-[10px] font-semibold">Home</span>
-        </button>
-        <button onclick="switchTab('signals')" id="nav-signals" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-white transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          <span class="text-[10px] font-semibold">AI Signals</span>
-        </button>
-        <button onclick="switchTab('bot')" id="nav-bot" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-white transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>
-          <span class="text-[10px] font-semibold">Auto-Bot</span>
-        </button>
-        <button onclick="switchTab('portfolio')" id="nav-portfolio" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-white transition">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-          <span class="text-[10px] font-semibold">Portfolio</span>
-        </button>
-      </nav>
-    </section>
-
+      <input id="l-name" placeholder="Your Name" />
+      <input id="l-email" type="email" placeholder="Email Address" />
+      <button class="btn-primary" onclick="doLogin()">Login</button>
+    </div>
   </div>
 
   <script>
-    // =========================================================
-    // GLOBAL APP STATE
-    // =========================================================
-    const appState = {
-      name: 'Aarav Sharma',
-      mobile: '',
-      email: '',
-      emailVerified: false,
-      dryRunMode: true,
-      botRunning: false,
-      onboardingStep: 0,
-      splashSkipped: false,
-    };
-
-    let splashTimeout = null;
-    let resendInterval = null;
-
-    // =========================================================
-    // SCREEN NAVIGATION
-    // =========================================================
-    function goToScreen(screenId) {
-      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-      const target = document.getElementById(screenId);
-      if (target) target.classList.add('active');
-
-      if (screenId === 'screen-dashboard') {
-        setTimeout(drawMiniCandlestick, 100);
-        renderSignalsList();
-      }
-      if (screenId === 'screen-otp') {
-        startResendTimer();
-      }
-    }
-
-    // Toast notification helper
-    function showToast(msg, type = 'emerald') {
-      const toast = document.getElementById('toast');
-      const dot = document.getElementById('toastDot');
-      const text = document.getElementById('toastMsg');
-      text.textContent = msg;
-      dot.className = `w-2 h-2 rounded-full shrink-0 ${type === 'red' ? 'bg-sellRed' : type === 'cyan' ? 'bg-cyanBrand' : 'bg-emeraldBrand'}`;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
-      setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2400);
-    }
-
-    // =========================================================
-    // SCREEN 1: SPLASH
-    // =========================================================
-    function skipSplash() {
-      if (appState.splashSkipped) return;
-      appState.splashSkipped = true;
-      clearTimeout(splashTimeout);
-      goToScreen('screen-onboarding');
-    }
-
-    window.addEventListener('load', () => {
-      splashTimeout = setTimeout(skipSplash, 2200);
-      setOnboardingStep(0);
-      setupOtpInputs();
-    });
-
-    // =========================================================
-    // SCREEN 2: ONBOARDING
-    // =========================================================
-    const onboardingSteps = [
-      {
-        badge: 'Step 1 of 3',
-        title: 'AI Ensemble Signals',
-        desc: 'Real-time probability-based market insights powered by Random Forest & Gradient Boosting models on NSE stocks.',
-        iconColor: 'bg-emeraldBrand/10 border-emeraldBrand/25 text-emeraldBrand',
-        icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
-        preview: `<span class="text-slate-400">NIFTY 50 Signal</span><span class="font-bold text-emeraldBrand">BUY • 74.2% Prob</span>`
-      },
-      {
-        badge: 'Step 2 of 3',
-        title: 'Smart Risk Management',
-        desc: 'Automated ATR-based Stop-Loss, Target, and Risk-Reward calculation on every single trade setup.',
-        iconColor: 'bg-cyanBrand/10 border-cyanBrand/25 text-cyanBrand',
-        icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-        preview: `<span class="text-sellRed font-semibold">SL: ₹25,180</span><span class="text-slate-500">|</span><span class="text-emeraldBrand font-semibold">TGT: ₹26,120</span>`
-      },
-      {
-        badge: 'Step 3 of 3',
-        title: 'Auto-Bot & Demat Execution',
-        desc: 'Seamless direct execution via Angel One SmartAPI with safe Dry-Run simulation before going live.',
-        iconColor: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
-        icon: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>`,
-        preview: `<span class="text-slate-300 font-medium">Angel One SmartAPI</span><span class="text-emeraldBrand font-bold">● Ready</span>`
-      }
+    const indices = [
+      { name: "NIFTY", expiry: "Expiry Tue", price: 25318.40, chg: -207.60, pct: -0.81 },
+      { name: "SENSEX", expiry: "Expiry Today", price: 82321.44, chg: -643.89, pct: -0.78 },
+      { name: "BANKNIFTY", expiry: "Expiry Wed", price: 63050.20, chg: 128.40, pct: 0.20 }
     ];
 
-    function setOnboardingStep(idx) {
-      appState.onboardingStep = idx;
-      const s = onboardingSteps[idx];
-      const iconEl = document.getElementById('onbIcon');
-      iconEl.className = `w-20 h-20 mx-auto rounded-2xl border flex items-center justify-center mb-6 ${s.iconColor}`;
-      iconEl.innerHTML = s.icon;
-      document.getElementById('onbBadge').textContent = s.badge;
-      document.getElementById('onbTitle').textContent = s.title;
-      document.getElementById('onbDesc').textContent = s.desc;
-      document.getElementById('onbPreview').innerHTML = s.preview;
+    const stocks = [
+      { sym: "IOC", ex: "NSE", price: 145.74, chg: -0.40, pct: -0.27, sig: "HOLD" },
+      { sym: "ONGC", ex: "NSE", price: 215.27, chg: -2.62, pct: -1.20, sig: "SELL" },
+      { sym: "NTPC", ex: "NSE", price: 314.75, chg: -4.65, pct: -1.46, sig: "HOLD" },
+      { sym: "POWERGRID", ex: "NSE", price: 265.95, chg: -2.25, pct: -0.84, sig: "BUY" },
+      { sym: "ITC", ex: "NSE", price: 298.70, chg: -5.20, pct: -1.71, sig: "BUY" },
+      { sym: "WIPRO", ex: "NSE", price: 181.86, chg: -5.20, pct: -2.78, sig: "SELL" },
+      { sym: "SBIN", ex: "NSE", price: 1092.20, chg: 0.40, pct: 0.04, sig: "BUY" },
+      { sym: "JSWSTEEL", ex: "NSE", price: 1308.60, chg: 1.40, pct: 0.11, sig: "BUY" },
+      { sym: "MUTHOOTFIN", ex: "NSE", price: 2503.70, chg: 54.00, pct: 2.20, sig: "BUY" },
+      { sym: "INDIGO", ex: "NSE", price: 5485.00, chg: 72.50, pct: 1.34, sig: "BUY" }
+    ];
 
-      for (let i = 0; i < 3; i++) {
-        const dot = document.getElementById(`dot-${i}`);
-        dot.className = i === idx
-          ? 'h-2 w-7 rounded-full bg-emeraldBrand transition-all'
-          : 'h-2 w-2 rounded-full bg-slate-700 transition-all';
-      }
+    let searchTerm = "";
+    let moverMode = "gainers";
 
-      document.getElementById('onbNextBtn').textContent = idx === 2 ? 'Get Started' : 'Next Step';
+    function fmt(n) { return n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function renderAll() {
+      // Index Strip
+      document.getElementById("index-strip").innerHTML = indices.map(i => {
+        const cls = i.chg >= 0 ? "up" : "down";
+        const sign = i.chg >= 0 ? "+" : "";
+        return `<div class="idx-card">
+          <div class="idx-top"><span>${i.name}</span><span class="expiry-tag">${i.expiry}</span></div>
+          <div class="idx-val ${cls}">${fmt(i.price)}<span class="idx-chg">${sign}${fmt(i.chg)} (${sign}${i.pct.toFixed(2)}%)</span></div>
+        </div>`;
+      }).join("");
+
+      // Market - Interested
+      document.getElementById("interested-cards").innerHTML = stocks.slice(2, 6).map(s => {
+        const cls = s.chg >= 0 ? "up" : "down";
+        const sign = s.chg >= 0 ? "+" : "";
+        return `<div class="mini-card">
+          <div class="mini-sym">${s.sym}</div>
+          <div class="mini-price ${cls}">₹${fmt(s.price)}</div>
+          <div class="mini-chg ${cls}">${sign}${fmt(s.chg)} (${sign}${s.pct.toFixed(2)}%)</div>
+        </div>`;
+      }).join("");
+
+      // Market - Movers
+      let movers = [...stocks];
+      if (moverMode === "gainers") movers.sort((a,b) => b.pct - a.pct);
+      else if (moverMode === "losers") movers.sort((a,b) => a.pct - b.pct);
+      document.getElementById("mover-cards").innerHTML = movers.slice(0, 5).map(s => {
+        const cls = s.chg >= 0 ? "up" : "down";
+        const sign = s.chg >= 0 ? "+" : "";
+        return `<div class="mini-card">
+          <div class="mini-sym">${s.sym}</div>
+          <div class="mini-price ${cls}">₹${fmt(s.price)}</div>
+          <div class="mini-chg ${cls}">${sign}${fmt(s.chg)} (${sign}${s.pct.toFixed(2)}%)</div>
+        </div>`;
+      }).join("");
+
+      // Watchlist
+      const filtered = stocks.filter(s => s.sym.toLowerCase().includes(searchTerm));
+      document.getElementById("watchlist-rows").innerHTML = filtered.map(s => {
+        const cls = s.chg >= 0 ? "up" : "down";
+        const sign = s.chg >= 0 ? "+" : "";
+        return `<div class="stock-row">
+          <div class="s-left"><div class="s-sym">${s.sym}</div><div class="s-ex">${s.ex}</div></div>
+          <div class="s-right"><div class="s-ltp ${cls}">₹${fmt(s.price)}</div><div class="s-chg ${cls}">${sign}${fmt(s.chg)} (${sign}${s.pct.toFixed(2)}%)</div></div>
+        </div>`;
+      }).join("");
+
+      // Dashboard AI Signals
+      document.getElementById("ai-signals-list").innerHTML = stocks.slice(0, 6).map(s => {
+        const bCls = s.sig === "BUY" ? "sig-buy" : (s.sig === "SELL" ? "sig-sell" : "sig-hold");
+        const pCls = s.chg >= 0 ? "up" : "down";
+        return `<div class="stock-row">
+          <div class="s-left"><div class="s-sym">${s.sym}</div><div class="s-ex">LTP: <span class="${pCls}">₹${fmt(s.price)}</span></div></div>
+          <span class="signal-badge ${bCls}">${s.sig}</span>
+        </div>`;
+      }).join("");
     }
 
-    function nextOnboardingStep() {
-      if (appState.onboardingStep < 2) {
-        setOnboardingStep(appState.onboardingStep + 1);
-      } else {
-        goToScreen('screen-kyc');
-      }
-    }
-
-    // =========================================================
-    // SCREEN 3: KYC FORM VALIDATION
-    // =========================================================
-    function submitKYC(e) {
-      e.preventDefault();
-      const name = document.getElementById('kycName').value.trim();
-      const mobile = document.getElementById('kycMobile').value.trim();
-      const pan = document.getElementById('kycPan').value.trim().toUpperCase();
-      const email = document.getElementById('kycEmail').value.trim();
-      const dob = document.getElementById('kycDob').value;
-
-      let valid = true;
-
-      const showErr = (id, cond) => {
-        document.getElementById(id).classList.toggle('hidden', !cond);
-        if (cond) valid = false;
-      };
-
-      showErr('errName', name.length < 2);
-      showErr('errMobile', !/^[6-9]\d{9}$/.test(mobile));
-      showErr('errPan', !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan));
-      showErr('errEmail', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
-
-      let ageOk = false;
-      if (dob) {
-        const birth = new Date(dob);
-        const today = new Date();
-        let age = today.getFullYear() - birth.getFullYear();
-        const m = today.getMonth() - birth.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-        ageOk = age >= 18;
-      }
-      showErr('errDob', !ageOk);
-
-      if (!valid) return;
-
-      appState.name = name;
-      appState.mobile = mobile;
-      appState.email = email;
-
-      document.getElementById('otpTargetPhone').textContent = `+91 ${mobile.slice(0,2)}••••${mobile.slice(6)}`;
-      document.getElementById('otpTargetEmail').textContent = email;
-
-      // Update dashboard user header
-      document.getElementById('userDisplayName').textContent = name.split(' ')[0];
-      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-      document.getElementById('userInitials').textContent = initials || 'QP';
-
-      goToScreen('screen-otp');
-      showToast('Demo OTP sent: 123456', 'cyan');
-    }
-
-    // =========================================================
-    // SCREEN 4: OTP & EMAIL VERIFICATION
-    // =========================================================
-    function setupOtpInputs() {
-      const boxes = document.querySelectorAll('#otpBoxes input');
-      boxes.forEach((box, idx) => {
-        box.addEventListener('input', (e) => {
-          e.target.value = e.target.value.replace(/\D/g, '');
-          if (e.target.value && idx < boxes.length - 1) {
-            boxes[idx + 1].focus();
-          }
-        });
-        box.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !box.value && idx > 0) {
-            boxes[idx - 1].focus();
-          }
-        });
+    // Live tick simulation every 2 seconds
+    setInterval(() => {
+      indices.forEach(i => {
+        const d = (Math.random() - 0.5) * 8;
+        i.price += d; i.chg += d; i.pct = (i.chg / i.price) * 100;
       });
-    }
-
-    function autoFillOtp() {
-      const demo = '123456';
-      const boxes = document.querySelectorAll('#otpBoxes input');
-      boxes.forEach((box, i) => box.value = demo[i]);
-      document.getElementById('errOtp').style.opacity = '0';
-    }
-
-    function toggleEmailVerified() {
-      appState.emailVerified = true;
-      const btn = document.getElementById('emailVerifyBtn');
-      btn.textContent = '✓ Verified';
-      btn.className = 'shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emeraldBrand text-[#062118]';
-      showToast('Email verified successfully!', 'emerald');
-    }
-
-    function startResendTimer() {
-      clearInterval(resendInterval);
-      let secs = 30;
-      const btn = document.getElementById('resendBtn');
-      btn.disabled = true;
-      btn.innerHTML = `Resend in <span id="resendTimer">${secs}</span>s`;
-      resendInterval = setInterval(() => {
-        secs--;
-        const t = document.getElementById('resendTimer');
-        if (t) t.textContent = secs;
-        if (secs <= 0) {
-          clearInterval(resendInterval);
-          btn.disabled = false;
-          btn.textContent = 'Resend OTP';
-        }
-      }, 1000);
-    }
-
-    function resendOtp() {
-      startResendTimer();
-      showToast('New Demo OTP sent: 123456', 'cyan');
-    }
-
-    function verifyOtp() {
-      const code = Array.from(document.querySelectorAll('#otpBoxes input')).map(b => b.value).join('');
-      const err = document.getElementById('errOtp');
-      if (code !== '123456') {
-        err.style.opacity = '1';
-        return;
-      }
-      err.style.opacity = '0';
-
-      document.getElementById('otpFormState').classList.add('hidden');
-      document.getElementById('verifyOtpBtn').classList.add('hidden');
-      document.getElementById('otpSuccessState').classList.remove('hidden');
-      document.getElementById('otpSuccessState').classList.add('flex');
-
-      setTimeout(() => {
-        goToScreen('screen-demat');
-        // reset state in case user navigates back
-        setTimeout(() => {
-          document.getElementById('otpFormState').classList.remove('hidden');
-          document.getElementById('verifyOtpBtn').classList.remove('hidden');
-          document.getElementById('otpSuccessState').classList.add('hidden');
-          document.getElementById('otpSuccessState').classList.remove('flex');
-        }, 400);
-      }, 1250);
-    }
-
-    // =========================================================
-    // SCREEN 5: DEMAT CONNECT
-    // =========================================================
-    function toggleDryRunSkip() {
-      const track = document.getElementById('dryRunToggle');
-      const isOn = track.classList.toggle('on');
-      appState.dryRunMode = isOn;
-      document.getElementById('angelCreds').classList.toggle('opacity-40', isOn);
-      document.getElementById('connectBtnText').textContent = isOn ? 'Enter Dashboard (Dry-Run)' : 'Connect Demat Account';
-    }
-
-    function connectDemat() {
-      const btn = document.getElementById('connectDematBtn');
-      const text = document.getElementById('connectBtnText');
-      const spinner = document.getElementById('connectSpinner');
-
-      btn.disabled = true;
-      text.textContent = appState.dryRunMode ? 'Launching Dry-Run...' : 'Connecting Angel One...';
-      spinner.classList.remove('hidden');
-
-      setTimeout(() => {
-        btn.disabled = false;
-        spinner.classList.add('hidden');
-        text.textContent = 'Connect Demat Account';
-        updateModeBadge();
-        goToScreen('screen-dashboard');
-        showToast('Welcome to QuantAI Pro Dashboard!', 'emerald');
-      }, 1200);
-    }
-
-    // =========================================================
-    // SCREEN 6: DASHBOARD LOGIC & CHART
-    // =========================================================
-    function updateModeBadge() {
-      const badge = document.getElementById('modeBadge');
-      if (appState.dryRunMode) {
-        badge.textContent = 'DRY-RUN';
-        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase border border-emeraldBrand/40 bg-emeraldBrand/15 text-emeraldBrand';
-      } else {
-        badge.textContent = 'LIVE';
-        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase border border-amber-400/50 bg-amber-500/15 text-amber-400';
-      }
-    }
-
-    function toggleLiveMode() {
-      appState.dryRunMode = !appState.dryRunMode;
-      updateModeBadge();
-      showToast(`Switched to ${appState.dryRunMode ? 'DRY-RUN (Safe)' : 'LIVE'} mode`, appState.dryRunMode ? 'emerald' : 'cyan');
-    }
-
-    function toggleAutoBot() {
-      appState.botRunning = !appState.botRunning;
-      const track = document.getElementById('botToggle');
-      const label = document.getElementById('botStatusLabel');
-      const sub = document.getElementById('botSubLabel');
-      const tabBadge = document.getElementById('botTabBadge');
-      const logs = document.getElementById('botLogs');
-
-      track.classList.toggle('on', appState.botRunning);
-      if (appState.botRunning) {
-        label.textContent = 'RUNNING';
-        label.className = 'text-sm font-bold text-emeraldBrand mt-1';
-        sub.textContent = 'Scanning NSE watchlist...';
-        tabBadge.textContent = 'ACTIVE';
-        tabBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emeraldBrand/15 text-emeraldBrand';
-        logs.innerHTML = `<div class="text-emeraldBrand">[${new Date().toTimeString().slice(0,8)}] Auto-Bot STARTED (${appState.dryRunMode ? 'DRY-RUN' : 'LIVE'}).</div>` + logs.innerHTML;
-        showToast('Auto-Bot is now scanning NSE!', 'emerald');
-      } else {
-        label.textContent = 'OFF';
-        label.className = 'text-sm font-bold text-sellRed mt-1';
-        sub.textContent = 'Tap switch to start';
-        tabBadge.textContent = 'STOPPED';
-        tabBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sellRed/15 text-sellRed';
-        logs.innerHTML = `<div class="text-sellRed">[${new Date().toTimeString().slice(0,8)}] Auto-Bot STOPPED by user.</div>` + logs.innerHTML;
-        showToast('Auto-Bot paused.', 'red');
-      }
-    }
+      stocks.forEach(s => {
+        const d = (Math.random() - 0.5) * (s.price * 0.002);
+        s.price += d; s.chg += d; s.pct = (s.chg / s.price) * 100;
+      });
+      renderAll();
+    }, 2000);
 
     function switchTab(tab) {
-      ['home', 'signals', 'bot', 'portfolio'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        const nav = document.getElementById(`nav-${t}`);
-        nav.className = t === tab
-          ? 'flex flex-col items-center gap-1 py-1.5 rounded-xl text-emeraldBrand bg-emeraldBrand/10 transition'
-          : 'flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-white transition';
-      });
-      if (tab === 'home') setTimeout(drawMiniCandlestick, 50);
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("page-" + tab).classList.add("active");
+      document.getElementById("tab-" + tab).classList.add("active");
     }
 
-    function renderSignalsList() {
-      const data = [
-        { sym: 'RELIANCE.NS', price: '₹2,985.40', sig: 'BUY', prob: '78.4%', sl: '₹2,920', tgt: '₹3,090' },
-        { sym: 'HDFCBANK.NS', price: '₹1,742.10', sig: 'BUY', prob: '69.1%', sl: '₹1,705', tgt: '₹1,810' },
-        { sym: 'INFY.NS', price: '₹1,896.50', sig: 'SELL', prob: '64.5%', sl: '₹1,940', tgt: '₹1,815' },
-        { sym: 'TCS.NS', price: '₹4,162.80', sig: 'BUY', prob: '72.0%', sl: '₹4,080', tgt: '₹4,295' },
-      ];
-      document.getElementById('signalsList').innerHTML = data.map(item => `
-        <div class="p-3.5 rounded-2xl bg-card border border-borderDark flex items-center justify-between">
-          <div>
-            <div class="text-sm font-bold text-white">${item.sym}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${item.price} • SL ${item.sl} / TGT ${item.tgt}</div>
-          </div>
-          <div class="text-right">
-            <span class="inline-block px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${item.sig === 'BUY' ? 'bg-emeraldBrand/15 text-emeraldBrand' : 'bg-sellRed/15 text-sellRed'}">
-              ${item.sig}
-            </span>
-            <div class="text-[10px] text-slate-400 mt-1">${item.prob}</div>
-          </div>
-        </div>
-      `).join('');
+    function switchMovers(mode, btn) {
+      moverMode = mode;
+      document.getElementById("mover-label").innerText = mode.charAt(0).toUpperCase() + mode.slice(1);
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderAll();
     }
 
-    function drawMiniCandlestick() {
-      const canvas = document.getElementById('miniChart');
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(260, rect.width) * dpr;
-      canvas.height = 128 * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const W = Math.max(260, rect.width);
-      const H = 128;
-      ctx.clearRect(0, 0, W, H);
-
-      const candles = [
-        { o: 20, h: 36, l: 16, c: 32 },
-        { o: 32, h: 40, l: 26, c: 28 },
-        { o: 28, h: 44, l: 25, c: 41 },
-        { o: 41, h: 49, l: 35, c: 37 },
-        { o: 37, h: 52, l: 34, c: 48 },
-        { o: 48, h: 55, l: 42, c: 45 },
-        { o: 45, h: 63, l: 43, c: 60 },
-        { o: 60, h: 68, l: 54, c: 56 },
-        { o: 56, h: 74, l: 53, c: 70 },
-        { o: 70, h: 79, l: 64, c: 76 },
-        { o: 76, h: 86, l: 71, c: 82 },
-        { o: 82, h: 94, l: 77, c: 90 },
-      ];
-
-      // Horizontal grid lines
-      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-      ctx.lineWidth = 1;
-      for (let i = 1; i <= 3; i++) {
-        const y = (H / 4) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-
-      const step = W / candles.length;
-      const yScale = (v) => H - 14 - (v / 100) * (H - 28);
-
-      // Trend line (EMA)
-      ctx.beginPath();
-      ctx.strokeStyle = '#06b6d4';
-      ctx.lineWidth = 1.8;
-      candles.forEach((c, i) => {
-        const x = i * step + step / 2;
-        const y = yScale((c.o + c.c) / 2);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Candlesticks
-      candles.forEach((c, i) => {
-        const x = i * step + step / 2;
-        const bull = c.c >= c.o;
-        const color = bull ? '#10b981' : '#ef4444';
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 1.5;
-
-        // Wick
-        ctx.beginPath();
-        ctx.moveTo(x, yScale(c.h));
-        ctx.lineTo(x, yScale(c.l));
-        ctx.stroke();
-
-        // Body
-        const bodyW = Math.max(6, step * 0.48);
-        const top = yScale(Math.max(c.o, c.c));
-        const bot = yScale(Math.min(c.o, c.c));
-        ctx.fillRect(x - bodyW / 2, top, bodyW, Math.max(3, bot - top));
-      });
+    function switchOrderTab(mode, btn) {
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("orders-content").innerHTML = mode === "positions"
+        ? `<div class="empty-box"><h4>No open positions right now</h4><p>Place an order to create a position.</p></div>`
+        : `<div class="empty-box"><h4>No orders placed today</h4><p>Your executed and pending orders will appear here.</p></div>`;
     }
 
-    window.addEventListener('resize', () => {
-      if (document.getElementById('screen-dashboard').classList.contains('active')) {
-        drawMiniCandlestick();
-      }
-    });
+    function filterWatchlist(val) { searchTerm = val.toLowerCase().trim(); renderAll(); }
+
+    // Drawer & Modals
+    function toggleDrawer() {
+      const d = document.getElementById("drawer");
+      const o = document.getElementById("overlay");
+      const open = d.classList.toggle("open");
+      o.style.display = open ? "block" : "none";
+    }
+    function openModal(id) {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("overlay").style.display = "none";
+      closeModals();
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
+
+    function updateAuthUI() {
+      const u = JSON.parse(localStorage.getItem("quantai_user") || "null");
+      const ok = !!(u && u.email);
+      document.getElementById("d-name").innerText = ok ? u.name : "Guest User";
+      document.getElementById("d-email").innerText = ok ? u.email : "Not logged in";
+      const btn = document.getElementById("d-auth");
+      btn.innerHTML = ok ? "&#128682; Logout" : "&#128274; Login";
+      btn.style.color = ok ? "#f87171" : "#00c087";
+    }
+    function handleAuth() {
+      const u = JSON.parse(localStorage.getItem("quantai_user") || "null");
+      if (u && u.email) { localStorage.removeItem("quantai_user"); updateAuthUI(); toggleDrawer(); }
+      else openModal("modal-login");
+    }
+    function doLogin() {
+      const name = document.getElementById("l-name").value.trim() || "Trader";
+      const email = document.getElementById("l-email").value.trim();
+      if (!email) return;
+      localStorage.setItem("quantai_user", JSON.stringify({ name, email }));
+      updateAuthUI(); closeModals();
+    }
+
+    async function saveProfile() {
+      const payload = {
+        full_name: document.getElementById("p-name").value,
+        email: document.getElementById("p-email").value,
+        phone: document.getElementById("p-phone").value,
+        pan: document.getElementById("p-pan").value,
+        demat_id: document.getElementById("p-demat").value
+      };
+      localStorage.setItem("quantai_profile", JSON.stringify(payload));
+      try {
+        await fetch("/api/profile/save", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch {}
+      document.getElementById("p-msg").innerText = "Information saved!";
+    }
+
+    function loadProfile() {
+      const d = JSON.parse(localStorage.getItem("quantai_profile") || "{}");
+      if (d.full_name) document.getElementById("p-name").value = d.full_name;
+      if (d.email) document.getElementById("p-email").value = d.email;
+      if (d.phone) document.getElementById("p-phone").value = d.phone;
+      if (d.pan) document.getElementById("p-pan").value = d.pan;
+      if (d.demat_id) document.getElementById("p-demat").value = d.demat_id;
+    }
+
+    updateAuthUI();
+    loadProfile();
+    renderAll();
   </script>
-  <!-- Top Header Bar with 3-Line Menu Icon -->
-<div style="position:fixed; top:0; left:0; right:0; height:56px; background:#0f172a; border-bottom:1px solid #1e293b; display:flex; align-items:center; justify-content:space-between; padding:0 16px; z-index:999;">
-  <div style="display:flex; align-items:center; gap:12px;">
-    <button onclick="toggleDrawer()" aria-label="Menu" style="background:none; border:none; color:#fff; font-size:26px; cursor:pointer; padding:4px;">&#9776;</button>
-    <span style="color:#fff; font-size:18px; font-weight:700; letter-spacing:0.3px;">QuantAI Pro</span>
-  </div>
-  <span id="header-auth-badge" style="font-size:12px; color:#4ade80; font-weight:600;"></span>
-</div>
-
-<!-- Dark Overlay behind Drawer -->
-<div id="drawer-overlay" onclick="toggleDrawer()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000;"></div>
-
-<!-- Professional Slide-Out Side Drawer -->
-<div id="side-drawer" style="position:fixed; top:0; left:-290px; width:280px; height:100%; background:#0f172a; border-right:1px solid #1e293b; z-index:1001; transition:left 0.25s ease; display:flex; flex-direction:column; justify-content:space-between; font-family:sans-serif; color:#f8fafc;">
-  
-  <!-- Top Drawer Header & Menu Items -->
-  <div style="overflow-y:auto;">
-    <div style="padding:20px 16px; background:#1e293b; border-bottom:1px solid #334155;">
-      <div style="font-size:16px; font-weight:700;" id="drawer-user-name">Guest User</div>
-      <div style="font-size:12px; color:#94a3b8; margin-top:2px;" id="drawer-user-email">Not logged in</div>
-    </div>
-
-    <div style="padding:10px 0;">
-      <div onclick="openModal('modal-profile')" style="padding:13px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; border-bottom:1px solid #1e293b;">
-        <span>&#128100;</span> <span>My Profile</span>
-      </div>
-      <div onclick="openModal('modal-about')" style="padding:13px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; border-bottom:1px solid #1e293b;">
-        <span>&#8505;&#65039;</span> <span>About Us</span>
-      </div>
-      <div onclick="openModal('modal-contact')" style="padding:13px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; border-bottom:1px solid #1e293b;">
-        <span>&#128222;</span> <span>Contact & Support</span>
-      </div>
-      <div id="btn-auth-toggle" onclick="handleAuthClick()" style="padding:13px 20px; cursor:pointer; display:flex; align-items:center; gap:12px; color:#f87171; font-weight:600;">
-        <span id="auth-icon">&#128274;</span> <span id="auth-text">Login</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Branding inside Drawer -->
-  <div style="padding:14px 16px; border-top:1px solid #1e293b; text-align:center; font-size:12px; color:#94a3b8;">
-    Developed by <strong style="color:#60a5fa;">@growth_with_us</strong>
-  </div>
-</div>
-
-<!-- Profile Modal -->
-<div id="modal-profile" class="app-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1100; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; width:100%; max-width:380px; padding:20px; color:#fff; font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">My Profile</h3>
-      <button onclick="closeModals()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">&times;</button>
-    </div>
-    <input id="p-name" placeholder="Full Name" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <input id="p-email" type="email" placeholder="Email Address" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <input id="p-phone" type="tel" placeholder="Mobile Number" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <input id="p-pan" placeholder="PAN Number (e.g. ABCDE1234F)" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <input id="p-demat" placeholder="Demat / Client ID" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <button onclick="saveUserProfile()" style="width:100%; padding:12px; margin-top:10px; background:#16a34a; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Save Information</button>
-    <p id="save-msg" style="color:#4ade80; font-size:13px; margin:8px 0 0; text-align:center;"></p>
-  </div>
-</div>
-
-<!-- About Us Modal -->
-<div id="modal-about" class="app-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1100; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; width:100%; max-width:380px; padding:20px; color:#fff; font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">About Us</h3>
-      <button onclick="closeModals()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">&times;</button>
-    </div>
-    <p style="font-size:14px; line-height:1.6; color:#cbd5e1; margin:0 0 12px;">
-      QuantAI Pro is a smart trading and analytics platform built for tracking market signals, paper trading, and managing your portfolio easily on mobile and web.
-    </p>
-    <p style="font-size:13px; color:#94a3b8; border-top:1px solid #1e293b; padding-top:10px; margin:0;">
-      Developed by <strong style="color:#60a5fa;">@growth_with_us</strong>
-    </p>
-  </div>
-</div>
-
-<!-- Contact & Support Modal -->
-<div id="modal-contact" class="app-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1100; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; width:100%; max-width:380px; padding:20px; color:#fff; font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">Contact & Support</h3>
-      <button onclick="closeModals()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">&times;</button>
-    </div>
-    <p style="font-size:14px; color:#cbd5e1; margin:6px 0;"><strong>Instagram / Dev:</strong> @growth_with_us</p>
-    <p style="font-size:14px; color:#cbd5e1; margin:6px 0;"><strong>Email:</strong> support@quantaipro.in</p>
-    <p style="font-size:14px; color:#cbd5e1; margin:6px 0;"><strong>Hours:</strong> Mon–Fri, 9:00 AM – 6:00 PM IST</p>
-  </div>
-</div>
-
-<!-- Login Modal -->
-<div id="modal-login" class="app-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1100; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; width:100%; max-width:360px; padding:20px; color:#fff; font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;">Login to QuantAI Pro</h3>
-      <button onclick="closeModals()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">&times;</button>
-    </div>
-    <input id="login-name" placeholder="Your Name" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <input id="login-email" type="email" placeholder="Email Address" style="width:100%; box-sizing:border-box; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff;">
-    <button onclick="performLogin()" style="width:100%; padding:12px; margin-top:10px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Login</button>
-  </div>
-</div>
-
-<script>
-  let drawerOpen = false;
-
-  function toggleDrawer() {
-    drawerOpen = !drawerOpen;
-    document.getElementById('side-drawer').style.left = drawerOpen ? '0' : '-290px';
-    document.getElementById('drawer-overlay').style.display = drawerOpen ? 'block' : 'none';
-  }
-
-  function openModal(id) {
-    if (drawerOpen) toggleDrawer();
-    closeModals();
-    document.getElementById(id).style.display = 'flex';
-  }
-
-  function closeModals() {
-    document.querySelectorAll('.app-modal').forEach(m => m.style.display = 'none');
-  }
-
-  function updateAuthUI() {
-    const user = JSON.parse(localStorage.getItem('quantai_user') || 'null');
-    const isLoggedIn = !!(user && user.email);
-    document.getElementById('drawer-user-name').innerText = isLoggedIn ? (user.name || 'Trader') : 'Guest User';
-    document.getElementById('drawer-user-email').innerText = isLoggedIn ? user.email : 'Not logged in';
-    document.getElementById('auth-text').innerText = isLoggedIn ? 'Logout' : 'Login';
-    document.getElementById('btn-auth-toggle').style.color = isLoggedIn ? '#f87171' : '#4ade80';
-    document.getElementById('header-auth-badge').innerText = isLoggedIn ? 'Logged In' : '';
-  }
-
-  function handleAuthClick() {
-    const user = JSON.parse(localStorage.getItem('quantai_user') || 'null');
-    if (user && user.email) {
-      localStorage.removeItem('quantai_user');
-      updateAuthUI();
-      if (drawerOpen) toggleDrawer();
-      alert('Successfully logged out!');
-    } else {
-      openModal('modal-login');
-    }
-  }
-
-  function performLogin() {
-    const name = document.getElementById('login-name').value.trim();
-    const email = document.getElementById('login-email').value.trim();
-    if (!email) { alert('Please enter your email'); return; }
-    localStorage.setItem('quantai_user', JSON.stringify({ name: name || 'Trader', email }));
-    updateAuthUI();
-    closeModals();
-  }
-
-  async function saveUserProfile() {
-    const payload = {
-      full_name: document.getElementById('p-name').value,
-      email: document.getElementById('p-email').value,
-      phone: document.getElementById('p-phone').value,
-      pan: document.getElementById('p-pan').value,
-      demat_id: document.getElementById('p-demat').value
-    };
-    localStorage.setItem('quantai_profile', JSON.stringify(payload));
-    try {
-      const res = await fetch('/api/profile/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      document.getElementById('save-msg').innerText = data.message || 'Information saved!';
-    } catch {
-      document.getElementById('save-msg').innerText = 'Saved locally on device!';
-    }
-  }
-
-  async function loadUserProfile() {
-    updateAuthUI();
-    const local = JSON.parse(localStorage.getItem('quantai_profile') || '{}');
-    let d = local;
-    try {
-      const res = await fetch('/api/profile');
-      const json = await res.json();
-      if (json.data && json.data.full_name) d = json.data;
-    } catch {}
-    if (d.full_name) document.getElementById('p-name').value = d.full_name;
-    if (d.email) document.getElementById('p-email').value = d.email;
-    if (d.phone) document.getElementById('p-phone').value = d.phone;
-    if (d.pan) document.getElementById('p-pan').value = d.pan;
-    if (d.demat_id) document.getElementById('p-demat').value = d.demat_id;
-  }
-
-  window.addEventListener('DOMContentLoaded', loadUserProfile);
-</script>
 </body>
 </html>
