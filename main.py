@@ -905,7 +905,8 @@ def load_all_angel_scrips():
     except Exception as e:
         print("Scrip master load error:", e)
     return ALL_SCRIPS_CACHE
-    @app.get("/api/search")
+    
+   @app.get("/api/search")
 def search_all_scrips(q: str = "", limit: int = 40):
     scrips = load_all_angel_scrips()
     ql = (q or "").strip().lower()
