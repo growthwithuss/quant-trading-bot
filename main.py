@@ -1000,6 +1000,26 @@ def load_all_angel_scrips():
     global ALL_SCRIPS_CACHE
     if ALL_SCRIPS_CACHE:
         return ALL_SCRIPS_CACHE
+        LOT_SIZE_CACHE = {}
+
+def get_live_lot_size(symbol: str, default_lot: int = 1):
+    sym = symbol.upper()
+    if sym in LOT_SIZE_CACHE:
+        return LOT_SIZE_CACHE[sym]
+    try:
+        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        for item in raw:
+            if item.get("exch_seg") in ("NFO", "BFO") and item.get("instrumenttype") in ("OPTIDX", "OPTSTK"):
+                if item.get("name", "").upper() == sym:
+                    lot = int(item.get("lotsize") or default_lot)
+                    LOT_SIZE_CACHE[sym] = lot
+                    return lot
+    except Exception as e:
+        print("Lot size fetch error:", e)
+    return default_lot
     try:
         url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
