@@ -1002,6 +1002,41 @@ def load_all_angel_scrips():
         return ALL_SCRIPS_CACHE
 
 LOT_SIZE_CACHE = {}
+from datetime import datetime
+
+EXPIRY_CACHE = {}
+
+def get_live_expiries(symbol: str):
+    sym = symbol.upper()
+    if sym in EXPIRY_CACHE:
+        return EXPIRY_CACHE[sym]
+    try:
+        url = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+
+        today = datetime.now().date()
+        parsed = set()
+        for item in raw:
+            if item.get("exch_seg") in ("NFO", "BFO") and item.get("instrumenttype") in ("OPTIDX", "OPTSTK"):
+                if item.get("name", "").upper() == sym:
+                    exp_str = (item.get("expiry") or "").strip().upper()
+                    if not exp_str:
+                        continue
+                    try:
+                        dt = datetime.strptime(exp_str, "%d%b%Y").date()
+                        if dt >= today:
+                            parsed.add(dt)
+                    except ValueError:
+                        pass
+
+        sorted_exp = [d.strftime("%d %b %Y") for d in sorted(parsed)]
+        EXPIRY_CACHE[sym] = sorted_exp
+        return sorted_exp
+    except Exception as e:
+        print("Expiry fetch error:", e)
+        return []
 
 def get_live_lot_size(symbol: str, default_lot: int = 1):
     sym = symbol.upper()
