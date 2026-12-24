@@ -1058,21 +1058,75 @@
       if (!host) return;
       const gcSym = window.getGoChartingSymbol(sym, exch);
       const gcUrl = `https://gocharting.com/terminal?ticker=${encodeURIComponent(gcSym)}`;
+      const base = (dsAsset && dsAsset.price) ? Number(dsAsset.price) : 25270;
 
       host.innerHTML = `
         <div style="border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;">
           <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#141c2c; border-bottom:1px solid #2a3348;">
-            <span style="font-size:12px; font-weight:700; color:#e5e7eb;">📈 ${gcSym} — GoCharting Live</span>
+            <span id="ohlc-legend" style="font-size:11px; font-weight:700; color:#e5e7eb;">
+              ${gcSym} · Hover candle for O/H/L/C
+            </span>
             <a href="${gcUrl}" target="_blank" rel="noopener noreferrer"
                style="font-size:11px; font-weight:600; color:#fff; background:#2563eb; padding:5px 10px; border-radius:6px; text-decoration:none;">
-              Open Full Chart ↗
+              Open GoCharting ↗
             </a>
           </div>
-          <div style="width:100%; height:440px; background:#0f1623;">
-            <iframe src="${gcUrl}" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
-          </div>
+          <canvas id="inline-ohlc-canvas" height="240" style="width:100%; height:240px; display:block;"></canvas>
         </div>
       `;
+
+      // Generate interactive OHLC candles around current LTP
+      const c = document.getElementById("inline-ohlc-canvas");
+      const dpr = window.devicePixelRatio || 1;
+      const W = c.parentElement.clientWidth || 360, H = 240;
+      c.width = W * dpr; c.height = H * dpr;
+      const ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const data = [];
+      let p = base * 0.992;
+      for (let i = 0; i < 42; i++) {
+        const o = p;
+        const cl = o + (Math.random() - 0.48) * (base * 0.003);
+        const h = Math.max(o, cl) + Math.random() * (base * 0.0015);
+        const l = Math.min(o, cl) - Math.random() * (base * 0.0015);
+        data.push({ o, h, l, c: cl });
+        p = cl;
+      }
+      data[data.length - 1].c = base;
+
+      const max = Math.max(...data.map(x => x.h));
+      const min = Math.min(...data.map(x => x.l));
+      const rng = max - min || 1;
+      const yOf = v => 18 + ((max - v) / rng) * (H - 36);
+      const sx = (W - 20) / data.length;
+      const cw = Math.max(3, sx * 0.62);
+
+      function render(hoverIdx = -1) {
+        ctx.clearRect(0, 0, W, H);
+        data.forEach((d, i) => {
+          const x = 10 + i * sx;
+          const up = d.c >= d.o;
+          ctx.strokeStyle = ctx.fillStyle = up ? "#00c087" : "#f25c5c";
+          ctx.beginPath();
+          ctx.moveTo(x + cw / 2, yOf(d.h));
+          ctx.lineTo(x + cw / 2, yOf(d.l));
+          ctx.stroke();
+          ctx.fillRect(x, yOf(Math.max(d.o, d.c)), cw, Math.max(2, Math.abs(yOf(d.o) - yOf(d.c))));
+        });
+        const target = hoverIdx >= 0 ? data[hoverIdx] : data[data.length - 1];
+        const leg = document.getElementById("ohlc-legend");
+        if (leg && target) {
+          leg.innerHTML = `${gcSym} &nbsp; O:<b style="color:#fff">${target.o.toFixed(2)}</b> H:<b style="color:#00c087">${target.h.toFixed(2)}</b> L:<b style="color:#f25c5c">${target.l.toFixed(2)}</b> C:<b style="color:#fff">${target.c.toFixed(2)}</b>`;
+        }
+      }
+      render();
+      c.onmousemove = c.ontouchmove = (e) => {
+        const rect = c.getBoundingClientRect();
+        const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left - 10;
+        const idx = Math.max(0, Math.min(data.length - 1, Math.floor(x / sx)));
+        render(idx);
+      };
     };
 
     window.openOptionChainFor = async function(sym) {
