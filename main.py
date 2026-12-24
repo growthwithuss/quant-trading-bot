@@ -802,7 +802,7 @@ def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
         "spot": round(ltp, 2),
         "atm": atm,
         "step": step,
-        "lot_size": info["lot"],
+      "lot_size": get_live_lot_size(sym, info["lot"]),
         "pcr": pcr,
         "total_ce_oi": total_ce_oi,
         "total_pe_oi": total_pe_oi,
