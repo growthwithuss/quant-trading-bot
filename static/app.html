@@ -373,7 +373,7 @@
   <!-- FLOATING AI BOT BUTTON -->
   <button class="ai-fab" onclick="openAIBotScreen()">&#129302; AI Bot</button>
 
-  <!-- BOTTOM NAVIGATION (Exact Video Style) -->
+  <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
     <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="ic">&#127968;</span>HOME</button>
     <button class="nav-btn" id="nav-watchlist" onclick="switchTab('watchlist')"><span class="ic">&#128203;</span>WATCHLIST</button>
@@ -384,7 +384,7 @@
 
   <!-- ===== SEARCH OVERLAY ===== -->
   <div id="search-screen" class="full-screen">
-    <div class="fs-head" style="gap:10px;">
+    <div class="fs-head" style="gap:10px; position:relative;">
       <button class="fs-back" onclick="document.getElementById('search-screen').style.display='none'">&#8592;</button>
       <input class="search-input" id="search-inp" placeholder="Search Tata, Nifty, Gold, ETF..." oninput="renderSearch(this.value)" />
     </div>
@@ -407,7 +407,7 @@
       <div><h2 id="ds-sym" style="font-size:20px;">NIFTY</h2><div class="l-sub" id="ds-ex">NSE</div></div>
       <div style="text-align:right;"><h2 id="ds-price" style="font-size:20px;">₹0.00</h2><div id="ds-chg" style="font-size:12px; font-weight:600;">0.00%</div></div>
     </div>
-    <div style="padding:6px 12px;"><canvas id="ds-chart" height="190" style="width:100%; height:190px; display:block;"></canvas></div>
+    <div style="padding:6px 12px;" id="ds-chart-wrap"><canvas id="ds-chart" height="190" style="width:100%; height:190px; display:block;"></canvas></div>
     <div class="pad" style="display:flex; gap:10px;" id="ds-btns"></div>
     <div class="seg-tabs" style="padding:0 14px; border-bottom:1px solid var(--border);" id="ds-tabs"></div>
     <div class="pad" id="ds-body" style="padding-bottom:76px;"></div>
@@ -424,12 +424,12 @@
         <button class="fs-back" onclick="document.getElementById('oc-screen').style.display='none'">&#8592;</button>
         <strong id="ocs-title">Option Chain</strong>
       </div>
-      <span class="up" style="font-size:11px; font-weight:700;">PCR: 1.08</span>
+      <span class="up" style="font-size:11px; font-weight:700;">LIVE</span>
     </div>
     <div class="pad"><div class="card" style="padding:0; overflow-x:auto;"><table class="oc-table" id="ocs-table"></table></div></div>
   </div>
 
-  <!-- ===== PRO CHART STUDIO (CANDLES + DRAWING + INDICATORS) ===== -->
+  <!-- ===== PRO CHART STUDIO ===== -->
   <div id="chart-studio" class="full-screen" style="background:#090d14;">
     <div class="fs-head" style="background:#111827;">
       <div style="display:flex; align-items:center; gap:8px;">
@@ -598,8 +598,21 @@
     }
 
     function openDetail(sym, isIdx) {
-      dsAsset = isIdx ? indices.find(i => i.sym === sym) : stocks.find(s => s.sym === sym);
-      if (!dsAsset) return;
+      if (typeof sym === "object" && sym !== null) {
+        dsAsset = {
+          sym: sym.sym || "NIFTY",
+          ex: sym.exch || sym.ex || "NSE",
+          cat: sym.cat || "Stock",
+          price: Number(sym.price) || 100,
+          pct: Number(sym.chg || sym.pct || 0),
+          step: sym.step || 50
+        };
+        isIdx = ["NIFTY", "SENSEX", "BANKEX", "FINNIFTY", "BANKNIFTY", "MIDCPNIFTY"].includes(dsAsset.sym.toUpperCase());
+      } else {
+        dsAsset = isIdx ? indices.find(i => i.sym === sym) : stocks.find(s => s.sym === sym);
+        if (!dsAsset) dsAsset = { sym: String(sym), ex: "NSE", cat: "Stock", price: 100, pct: 0, step: 50 };
+      }
+
       document.getElementById("ds-title").innerText = isIdx ? "Market Indices" : dsAsset.cat;
       document.getElementById("ds-sym").innerText = dsAsset.sym;
       document.getElementById("ds-ex").innerText = dsAsset.ex;
@@ -648,6 +661,7 @@
 
     function drawLineChart(base, isUp) {
       const c = document.getElementById("ds-chart");
+      if (!c) return;
       const dpr = window.devicePixelRatio || 1;
       const W = c.parentElement.clientWidth - 24 || 360, H = 190;
       c.width = W * dpr; c.height = H * dpr;
@@ -734,13 +748,6 @@
     function openAIBotScreen() { document.getElementById("ai-screen").style.display = "flex"; }
     function openProfileScreen() { document.getElementById("profile-screen").style.display = "flex"; }
     function openProductsSheet() { document.getElementById("products-sheet").style.display = "flex"; }
-    function sendChat() {
-      const inp = document.getElementById("chat-in"), q = inp.value.trim(); if (!q) return;
-      const box = document.getElementById("chat-box"); box.innerHTML += `<div class="msg user">${q}</div>`; inp.value = "";
-      const f = [...indices, ...stocks].find(x => q.toLowerCase().includes(x.sym.toLowerCase()));
-      const ans = f ? `<strong>${f.sym}</strong>: Live ₹${fmt(f.price)} (${f.pct>=0?'+':''}${f.pct.toFixed(2)}%) — ${f.pct>=0?'Bullish (BUY CALL / LONG)':'Bearish (BUY PUT / SHORT)'}` : "Kisi stock ya index ka naam likho (e.g. NIFTY, TATASTEEL, GOLD MCX)!";
-      setTimeout(() => { box.innerHTML += `<div class="msg bot">${ans}</div>`; box.scrollTop = box.scrollHeight; }, 200);
-    }
     function switchTab(t) {
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -757,436 +764,352 @@
       renderAll();
     }, 3000);
     renderAll();
+  </script>
+
   <script>
-  // ===== CONNECT OPTION CHAIN & AI SCAN TO REAL RENDER BACKEND =====
-  window.openOCScreen = async function() {
-    if (!dsAsset) return;
-    const sym = dsAsset.sym;
-    document.getElementById("ocs-title").innerText = sym + " Option Chain (Loading...)";
-    document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px;">Fetching live Option Chain for ${sym}...</td></tr>`;
-    document.getElementById("oc-screen").style.display = "flex";
+    // ===== CONNECT AI SCAN TO RENDER BACKEND =====
+    window.runBackendAIScan = async function(sym, style = "intraday") {
+      const body = document.getElementById("ds-body");
+      if (!body) return;
+      body.innerHTML = `<div class="card" style="text-align:center;">Scanning ${sym} (${style.toUpperCase()})...</div>`;
 
-    try {
-      const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(sym)}&strikes=10`);
-      const data = await res.json();
-      if (!data.ok) throw new Error("API error");
+      try {
+        const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(sym)}&style=${style}`);
+        const d = await res.json();
+        const isBull = (d.signal || "").includes("CALL");
+        const isBear = (d.signal || "").includes("PUT");
+        const badgeCls = isBull ? "sig-buy" : isBear ? "sig-sell" : "";
 
-      document.getElementById("ocs-title").innerText = `${data.symbol} (${data.source === "LIVE_ANGEL" ? "LIVE" : "SIM"})`;
-      let rows = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
-      data.chain.forEach(r => {
-        rows += `<tr class="${r.is_atm ? 'atm-row' : ''}">
-          <td>${(r.ce_oi / 100000).toFixed(2)}L</td>
-          <td class="up">₹${r.ce_ltp.toFixed(2)}</td>
-          <td class="strike-col">${r.strike}</td>
-          <td class="down">₹${r.pe_ltp.toFixed(2)}</td>
-          <td>${(r.pe_oi / 100000).toFixed(2)}L</td>
-        </tr>`;
-      });
-      document.getElementById("ocs-table").innerHTML = rows;
-    } catch (e) {
-      document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px; color:var(--red);">Option Chain load failed. Check backend!</td></tr>`;
-    }
-  };
-
-  window.runBackendAIScan = async function(sym, style = "intraday") {
-    const body = document.getElementById("ds-body");
-    if (!body) return;
-    body.innerHTML = `<div class="card" style="text-align:center;">Scanning ${sym} (${style.toUpperCase()})...</div>`;
-
-    try {
-      const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(sym)}&style=${style}`);
-      const d = await res.json();
-      const isBull = d.signal.includes("CALL");
-      const isBear = d.signal.includes("PUT");
-      const badgeCls = isBull ? "sig-buy" : isBear ? "sig-sell" : "";
-
-      body.innerHTML = `
-        <div class="card" style="border:1px solid var(--accent);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>&#129302; AI Scan — ${d.symbol} (${d.style})</strong>
-            <span class="sig-badge ${badgeCls}">${d.signal}</span>
-          </div>
-          <div class="l-sub" style="margin-top:4px;">Contract: <strong>${d.recommended_contract}</strong> · PCR: ${d.pcr} · ${d.source}</div>
-          <div class="trade-grid">
-            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${d.entry}</div></div>
-            <div class="t-box"><div class="t-lbl">TARGET 1</div><div class="t-val up">₹${d.target_1}</div></div>
-            <div class="t-box"><div class="t-lbl">TARGET 2</div><div class="t-val up">₹${d.target_2}</div></div>
-            <div class="t-box"><div class="t-lbl">STOP LOSS</div><div class="t-val down">₹${d.stop_loss}</div></div>
-          </div>
-          <div style="font-size:11px; color:var(--muted); margin-top:8px;"><strong>Reason:</strong> ${d.reason}</div>
-          <div style="display:flex; gap:6px; margin-top:10px;">
-            <button class="pill ${style==='scalping'?'active':''}" onclick="runBackendAIScan('${sym}','scalping')">Scalping</button>
-            <button class="pill ${style==='intraday'?'active':''}" onclick="runBackendAIScan('${sym}','intraday')">Intraday</button>
-            <button class="pill ${style==='swing'?'active':''}" onclick="runBackendAIScan('${sym}','swing')">Swing</button>
-          </div>
-        </div>`;
-    } catch (e) {
-      body.innerHTML = `<div class="card down">AI Scan error — backend unreachable.</div>`;
-    }
-  };
-
-  // Jab bhi kisi symbol ka Stock & AI tab khule, auto AI Scan run ho
-  const _origRenderDetailBody = window.renderDetailBody;
-  window.renderDetailBody = function() {
-    if (dsTab === "stock" && dsAsset) {
-      window.runBackendAIScan(dsAsset.sym, "intraday");
-    } else if (_origRenderDetailBody) {
-      _origRenderDetailBody();
-    }
-  };
-  <script>
-  // ===== PRO OPTION CHAIN: Buy/Sell + Greeks + Buyer/Seller =====
-  let ocViewMode = "oi"; // "oi" | "greeks"
-  let lastOCData = null;
-
-  function renderOCTable() {
-    if (!lastOCData) return;
-    const d = lastOCData;
-    const bullPct = Math.round((d.total_pe_oi / ((d.total_ce_oi + d.total_pe_oi) || 1)) * 100);
-    const bearPct = 100 - bullPct;
-
-    let head = `
-      <tr>
-        <td colspan="5" style="padding:8px; background:var(--surface); text-align:left;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <div style="display:flex; gap:6px;">
-              <button class="pill ${ocViewMode==='oi'?'active':''}" onclick="ocViewMode='oi'; renderOCTable();">OI &amp; Buyer/Seller</button>
-              <button class="pill ${ocViewMode==='greeks'?'active':''}" onclick="ocViewMode='greeks'; renderOCTable();">Greeks (Δ Θ Γ V)</button>
+        body.innerHTML = `
+          <div class="card" style="border:1px solid var(--accent);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>&#129302; AI Scan — ${d.symbol} (${d.style})</strong>
+              <span class="sig-badge ${badgeCls}">${d.signal}</span>
             </div>
-            <span style="font-size:11px;"><strong>PCR:</strong> ${d.pcr} · <strong>Buyers:</strong> <span class="up">${bullPct}%</span> | <strong>Sellers:</strong> <span class="down">${bearPct}%</span></span>
-          </div>
-          <div style="height:6px; background:var(--red); border-radius:4px; overflow:hidden; margin-top:6px;">
-            <div style="width:${bullPct}%; height:100%; background:var(--green);"></div>
-          </div>
-        </td>
-      </tr>`;
-
-    if (ocViewMode === "oi") {
-      head += `<tr><th>Call OI / Buy%</th><th>CE LTP (Buy/Sell)</th><th class="strike-col">STRIKE</th><th>PE LTP (Buy/Sell)</th><th>Put OI / Buy%</th></tr>`;
-      d.chain.forEach(r => {
-        head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
-          <td style="font-size:10px;">${(r.ce_oi/100000).toFixed(1)}L<br><span class="up">B:${r.ce_buyers_pct}%</span></td>
-          <td>
-            <div class="up" style="font-weight:700;">₹${r.ce_ltp.toFixed(1)}</div>
-            <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
-              <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','BUY',${r.ce_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
-              <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','SELL',${r.ce_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+            <div class="l-sub" style="margin-top:4px;">Contract: <strong>${d.recommended_contract}</strong> · PCR: ${d.pcr} · ${d.source}</div>
+            <div class="trade-grid">
+              <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${d.entry}</div></div>
+              <div class="t-box"><div class="t-lbl">TARGET 1</div><div class="t-val up">₹${d.target_1}</div></div>
+              <div class="t-box"><div class="t-lbl">TARGET 2</div><div class="t-val up">₹${d.target_2}</div></div>
+              <div class="t-box"><div class="t-lbl">STOP LOSS</div><div class="t-val down">₹${d.stop_loss}</div></div>
             </div>
-          </td>
-          <td class="strike-col">${r.strike}${r.is_atm ? '<br><span style="font-size:8px; color:var(--accent);">ATM</span>' : ''}</td>
-          <td>
-            <div class="down" style="font-weight:700;">₹${r.pe_ltp.toFixed(1)}</div>
-            <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
-              <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','BUY',${r.pe_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
-              <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','SELL',${r.pe_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+            <div style="font-size:11px; color:var(--muted); margin-top:8px;"><strong>Reason:</strong> ${d.reason}</div>
+            <div style="display:flex; gap:6px; margin-top:10px;">
+              <button class="pill ${style==='scalping'?'active':''}" onclick="runBackendAIScan('${sym}','scalping')">Scalping</button>
+              <button class="pill ${style==='intraday'?'active':''}" onclick="runBackendAIScan('${sym}','intraday')">Intraday</button>
+              <button class="pill ${style==='swing'?'active':''}" onclick="runBackendAIScan('${sym}','swing')">Swing</button>
             </div>
-          </td>
-          <td style="font-size:10px;">${(r.pe_oi/100000).toFixed(1)}L<br><span class="up">B:${r.pe_buyers_pct}%</span></td>
-        </tr>`;
-      });
-    } else {
-      head += `<tr><th>CE Δ / IV</th><th>Theta (Θ)</th><th class="strike-col">STRIKE</th><th>Gamma / Vega</th><th>PE Δ / IV</th></tr>`;
-      d.chain.forEach(r => {
-        head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
-          <td class="up" style="font-size:10px;">Δ ${r.ce_delta}<br>IV ${r.ce_iv}%</td>
-          <td class="down" style="font-size:10px;">${r.theta}</td>
-          <td class="strike-col">${r.strike}</td>
-          <td style="font-size:10px;">Γ ${r.gamma}<br>V ${r.vega}</td>
-          <td class="down" style="font-size:10px;">Δ ${r.pe_delta}<br>IV ${r.pe_iv}%</td>
-        </tr>`;
-      });
-    }
-    document.getElementById("ocs-table").innerHTML = head;
-  }
-
-  window.quickOCOrder = function(contract, side, price) {
-    orders.unshift({ sym: contract, side, price });
-    document.getElementById("oc-screen").style.display = "none";
-    document.getElementById("detail-screen").style.display = "none";
-    switchTab("orders");
-    renderOrders();
-  };
-
-  window.openOCScreen = async function() {
-    if (!dsAsset) return;
-    document.getElementById("ocs-title").innerText = dsAsset.sym + " Option Chain...";
-    document.getElementById("oc-screen").style.display = "flex";
-    const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(dsAsset.sym)}&strikes=10`);
-    lastOCData = await res.json();
-    document.getElementById("ocs-title").innerText = `${lastOCData.symbol} (${lastOCData.source === "LIVE_ANGEL" ? "LIVE" : "SIM"})`;
-    renderOCTable();
-  };
-
-  // ===== LIVE AI SCAN BANNER INSIDE CHART STUDIO =====
-  window.scanInsideChart = async function() {
-    if (!dsAsset) return;
-    let bar = document.getElementById("cs-ai-banner");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "cs-ai-banner";
-      bar.style.cssText = "padding:8px 12px; background:#111827; border-bottom:1px solid #2a3348; font-size:11px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;";
-      const studio = document.getElementById("chart-studio");
-      studio.insertBefore(bar, studio.lastElementChild);
-    }
-    bar.innerHTML = `<span>Scanning <strong>${dsAsset.sym}</strong>...</span>`;
-    try {
-      const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(dsAsset.sym)}&style=intraday`);
-      const d = await res.json();
-      const col = d.signal.includes("CALL") ? "var(--green)" : d.signal.includes("PUT") ? "var(--red)" : "var(--gold)";
-      bar.innerHTML = `
-        <div>
-          <strong style="color:${col};">&#129302; ${d.signal}</strong> · <span>${d.recommended_contract}</span>
-          <span style="color:var(--muted); margin-left:6px;">E: ₹${d.entry} | T1: ₹${d.target_1} | SL: ₹${d.stop_loss}</span>
-        </div>
-        <button class="pill active" onclick="scanInsideChart()">&#128260; Re-Scan</button>`;
-    } catch (e) {
-      bar.innerHTML = `<span class="down">AI Scan failed — check backend</span>`;
-    }
-  };
-
-  const _origOpenChartStudio = window.openChartStudio;
-  window.openChartStudio = function() {
-    if (_origOpenChartStudio) _origOpenChartStudio();
-    setTimeout(window.scanInsideChart, 150);
-  };
-</script>
-  <script>
-  // ===== SMART ASK AI BOT (HINDI / ENGLISH + FUND BASED STRIKE) =====
-  window.sendChat = async function() {
-    const inp = document.getElementById("chat-in");
-    const box = document.getElementById("chat-box");
-    const q = (inp.value || "").trim();
-    if (!q) return;
-
-    box.innerHTML += `<div class="msg user">${q}</div>`;
-    inp.value = "";
-    const loadingId = "ai-load-" + Date.now();
-    box.innerHTML += `<div class="msg bot" id="${loadingId}">Analyzing live Option Chain & your fund...</div>`;
-    box.scrollTop = box.scrollHeight;
-
-    try {
-      const res = await fetch(`/api/ai/ask?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      const el = document.getElementById(loadingId);
-      if (el) el.innerHTML = data.reply || "Could not analyze right now.";
-    } catch (e) {
-      const el = document.getElementById(loadingId);
-      if (el) el.innerText = "Network error — please try again.";
-    }
-    box.scrollTop = box.scrollHeight;
-  };
-  <script>
-  // ===== ALL-MARKET LIVE SEARCH (NSE/BSE - SMALL TO LARGE) =====
-  let _searchTimer = null;
-  const searchInput = document.querySelector('input[placeholder*="Search"]');
-
-  if (searchInput) {
-    let drop = document.createElement("div");
-    drop.id = "global-search-drop";
-    drop.style.cssText = "position:absolute; left:12px; right:12px; top:56px; background:#0f1623; border:1px solid #2a3348; border-radius:10px; max-height:300px; overflow-y:auto; z-index:9999; display:none;";
-    searchInput.parentElement.style.position = "relative";
-    searchInput.parentElement.appendChild(drop);
-
-    searchInput.addEventListener("input", function() {
-      const q = this.value.trim();
-      clearTimeout(_searchTimer);
-      if (q.length < 2) {
-        drop.style.display = "none";
-        return;
-      }
-      _searchTimer = setTimeout(async () => {
-        drop.style.display = "block";
-        drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--muted);">Searching all NSE/BSE stocks...</div>`;
-        try {
-          const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-          const data = await res.json();
-          if (!data.results || data.results.length === 0) {
-            drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--red);">No stock found for "${q}"</div>`;
-            return;
-          }
-          drop.innerHTML = data.results.map(s => `
-            <div onclick="openSearchedStock('${s.sym}','${s.exch}','${s.token}','${s.tradingsymbol}')"
-                 style="padding:10px 12px; border-bottom:1px solid #1e2638; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <div style="font-weight:700; font-size:13px;">${s.sym}</div>
-                <div style="font-size:10px; color:var(--muted);">${s.name} · ${s.exch}</div>
-              </div>
-              <span style="font-size:10px; color:var(--accent);">Token: ${s.token}</span>
-            </div>
-          `).join("");
-        } catch (e) {
-          drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--red);">Search error — try again.</div>`;
-        }
-      }, 300);
-    });
-  }
-
-  window.openSearchedStock = async function(sym, exch, token, tradingsymbol) {
-    const drop = document.getElementById("global-search-drop");
-    if (drop) drop.style.display = "none";
-
-    // Live LTP fetch karne ki koshish
-    let ltp = 100.0;
-    try {
-      const r = await fetch(`/api/live/ltp?exchange=${exch}&symbol=${encodeURIComponent(tradingsymbol)}&token=${token}`);
-      const d = await r.json();
-      if (d.ok && d.data && d.data.ltp) ltp = d.data.ltp;
-    } catch (e) {}
-
-    // App ke detail screen mein kholo
-    if (typeof openDetail === "function") {
-      openDetail({ sym, name: tradingsymbol, exch, price: ltp, chg: 0, token });
-    } else {
-      alert(`${sym} (${exch}) | Token: ${token} | LTP: ₹${ltp}`);
-    }
-  };
-</script>
-  <!-- TradingView Chart Library -->
-<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
-
-<script>
-  // 1. HAR STOCK / INDEX / COMMODITY KO SAHI TRADINGVIEW SYMBOL MEIN CONVERT KARO
-  window.getTVSymbol = function(sym, exch) {
-    const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
-    const e = (exch || "NSE").toUpperCase();
-
-    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTYBEES";
-    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKBEES";
-    if (s === "FINNIFTY") return "NSE:CNXFINANCE";
-    if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
-    if (s === "SENSEX") return "BSE:SENSEX";
-
-    if (e === "MCX" || ["GOLD", "SILVER", "CRUDEOIL", "NATURALGAS", "COPPER", "ZINC"].some(c => s.includes(c))) {
-      if (s.includes("GOLD")) return "MCX:GOLD1!";
-      if (s.includes("SILVER")) return "MCX:SILVER1!";
-      if (s.includes("CRUDE")) return "MCX:CRUDEOIL1!";
-      if (s.includes("NATURAL")) return "MCX:NATURALGAS1!";
-      if (s.includes("COPPER")) return "MCX:COPPER1!";
-      if (s.includes("ZINC")) return "MCX:ZINC1!";
-      return "MCX:" + s + "1!";
-    }
-    return `${e === "BSE" ? "BSE" : "NSE"}:${s}`;
-  };
-
-  // 2. FULL TRADINGVIEW CHART (OHLC, High/Low, Open/Close, Volume, Indicators)
- <script>
-  // 1. HAR STOCK / INDEX / COMMODITY KO GOCHARTING FORMAT MEIN CONVERT KARO
-  window.getGoChartingSymbol = function(sym, exch) {
-    const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
-    const e = (exch || "NSE").toUpperCase();
-
-    // Index mapping
-    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTY";
-    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKNIFTY";
-    if (s === "FINNIFTY") return "NSE:FINNIFTY";
-    if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
-    if (s === "SENSEX") return "BSE:SENSEX";
-    if (s === "BANKEX") return "BSE:BANKEX";
-
-    // MCX Commodity mapping
-    if (e === "MCX" || ["GOLD", "SILVER", "CRUDEOIL", "NATURALGAS", "COPPER", "ZINC"].some(c => s.includes(c))) {
-      if (s.includes("GOLD")) return "MCX:GOLD";
-      if (s.includes("SILVER")) return "MCX:SILVER";
-      if (s.includes("CRUDE")) return "MCX:CRUDEOIL";
-      if (s.includes("NATURAL")) return "MCX:NATURALGAS";
-      if (s.includes("COPPER")) return "MCX:COPPER";
-      if (s.includes("ZINC")) return "MCX:ZINC";
-      return "MCX:" + s;
-    }
-
-    // Stocks (NSE / BSE)
-    return `${e === "BSE" ? "BSE" : "NSE"}:${s}`;
-  };
-
-  // 2. GOCHARTING LIVE CHART LOADER
-  window.loadTradingViewChart = function(sym, exch) {
-    let wrap = document.getElementById("tv-chart-wrap");
-    if (!wrap) {
-      const host = document.getElementById("detail-chart") || document.getElementById("detail-screen") || document.body;
-      wrap = document.createElement("div");
-      wrap.id = "tv-chart-wrap";
-      wrap.style.cssText = "width:100%; margin:12px 0; border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;";
-      host.prepend(wrap);
-    }
-
-    const gcSym = window.getGoChartingSymbol(sym, exch);
-    const gcUrl = `https://gocharting.com/terminal?ticker=${encodeURIComponent(gcSym)}`;
-
-    wrap.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#141c2c; border-bottom:1px solid #2a3348;">
-        <span style="font-size:12px; font-weight:700; color:#e5e7eb;">📈 ${gcSym} — GoCharting Live</span>
-        <a href="${gcUrl}" target="_blank" rel="noopener noreferrer"
-           style="font-size:11px; font-weight:600; color:#fff; background:#2563eb; padding:5px 10px; border-radius:6px; text-decoration:none;">
-          Open Full Chart ↗
-        </a>
-      </div>
-      <div style="width:100%; height:520px; background:#0f1623;">
-        <iframe src="${gcUrl}" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
-      </div>
-    `;
-  };
-
-  // 3. HAR INDEX KI ALAG-ALAG OPTION CHAIN
-  window.openOptionChainFor = async function(sym) {
-    const cleanSym = (sym || "NIFTY").toUpperCase().replace(" 50", "").replace(" BANK", "BANK").trim();
-    const mapped = cleanSym === "NIFTYBANK" ? "BANKNIFTY" : cleanSym;
-
-    const ocBox = document.getElementById("oc-body") || document.getElementById("option-chain-box");
-    if (ocBox) ocBox.innerHTML = `<div style="padding:14px; color:var(--muted);">Loading <b>${mapped}</b> live Option Chain...</div>`;
-
-    try {
-      const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(mapped)}&strikes=12`);
-      const d = await res.json();
-      if (typeof renderOCTable === "function") {
-        renderOCTable(d);
-      } else if (ocBox && d.chain) {
-        ocBox.innerHTML = `
-          <div style="padding:8px 10px; font-size:12px; background:#141c2c; border-bottom:1px solid #2a3348;">
-            <b>${mapped}</b> · Spot: ₹${d.spot} · PCR: <b>${d.pcr}</b> · Lot: <b>${d.lot_size}</b> · Expiry: <b style="color:var(--accent);">${d.expiry || "Nearest"}</b>
-          </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%; font-size:12px; border-collapse:collapse; text-align:right;">
-              <thead><tr style="color:var(--muted); border-bottom:1px solid #2a3348;">
-                <th style="padding:6px;">CE LTP</th><th>Strike</th><th style="padding:6px;">PE LTP</th>
-              </tr></thead>
-              <tbody>
-                ${d.chain.map(r => `<tr style="border-bottom:1px solid #1e2638;">
-                  <td style="padding:6px; color:#00c087;">₹${r.ce_ltp}</td>
-                  <td style="padding:6px; text-align:center; font-weight:700;">${r.strike}</td>
-                  <td style="padding:6px; color:#f25c5c;">₹${r.pe_ltp}</td>
-                </tr>`).join("")}
-              </tbody>
-            </table>
           </div>`;
+      } catch (e) {
+        body.innerHTML = `<div class="card down">AI Scan error — backend unreachable.</div>`;
       }
-    } catch (e) {
-      if (ocBox) ocBox.innerHTML = `<div style="padding:14px; color:#f25c5c;">${mapped} Option Chain load error.</div>`;
-    }
-  };
+    };
 
-  // 4. SAFE AUTO-HOOK
-  const _origOpenDetail = window.openDetail;
-  window.openDetail = function(item, exchArg) {
-    try {
-      if (typeof _origOpenDetail === "function") _origOpenDetail.apply(this, arguments);
-    } catch (err) {
-      console.error("Original openDetail error:", err);
-    }
-
-    try {
-      const sym = (typeof item === "string" ? item : (item?.sym || item?.symbol || item?.name || "NIFTY")).toString().trim();
-      const exch = (typeof item === "object" && item?.exch) ? item.exch : (exchArg || "NSE");
-
-      window.loadTradingViewChart(sym, exch);
-
-      const u = sym.toUpperCase();
-      if (["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX", "MIDCPNIFTY", "NIFTY 50", "NIFTY BANK"].includes(u)) {
-        window.openOptionChainFor(u);
+    const _origRenderDetailBody = window.renderDetailBody;
+    window.renderDetailBody = function() {
+      if (dsTab === "stock" && dsAsset) {
+        window.runBackendAIScan(dsAsset.sym, "intraday");
+      } else if (_origRenderDetailBody) {
+        _origRenderDetailBody();
       }
-    } catch (err) {
-      console.error("Chart/OC hook error:", err);
+    };
+  </script>
+
+  <script>
+    // ===== PRO OPTION CHAIN: Buy/Sell + Greeks + Buyer/Seller =====
+    let ocViewMode = "oi";
+    let lastOCData = null;
+
+    function renderOCTable(dataArg) {
+      if (dataArg) lastOCData = dataArg;
+      if (!lastOCData) return;
+      const d = lastOCData;
+      const bullPct = Math.round((d.total_pe_oi / ((d.total_ce_oi + d.total_pe_oi) || 1)) * 100);
+      const bearPct = 100 - bullPct;
+
+      let head = `
+        <tr>
+          <td colspan="5" style="padding:8px; background:var(--surface); text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <div style="display:flex; gap:6px;">
+                <button class="pill ${ocViewMode==='oi'?'active':''}" onclick="ocViewMode='oi'; renderOCTable();">OI &amp; Buyer/Seller</button>
+                <button class="pill ${ocViewMode==='greeks'?'active':''}" onclick="ocViewMode='greeks'; renderOCTable();">Greeks (Δ Θ Γ V)</button>
+              </div>
+              <span style="font-size:11px;"><strong>PCR:</strong> ${d.pcr} · <strong>Expiry:</strong> <span style="color:var(--accent);">${d.expiry || "Nearest"}</span> · <strong>Buyers:</strong> <span class="up">${bullPct}%</span> | <strong>Sellers:</strong> <span class="down">${bearPct}%</span></span>
+            </div>
+            <div style="height:6px; background:var(--red); border-radius:4px; overflow:hidden; margin-top:6px;">
+              <div style="width:${bullPct}%; height:100%; background:var(--green);"></div>
+            </div>
+          </td>
+        </tr>`;
+
+      if (ocViewMode === "oi") {
+        head += `<tr><th>Call OI / Buy%</th><th>CE LTP (Buy/Sell)</th><th class="strike-col">STRIKE</th><th>PE LTP (Buy/Sell)</th><th>Put OI / Buy%</th></tr>`;
+        d.chain.forEach(r => {
+          head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
+            <td style="font-size:10px;">${(r.ce_oi/100000).toFixed(1)}L<br><span class="up">B:${r.ce_buyers_pct}%</span></td>
+            <td>
+              <div class="up" style="font-weight:700;">₹${r.ce_ltp.toFixed(1)}</div>
+              <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
+                <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','BUY',${r.ce_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
+                <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','SELL',${r.ce_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+              </div>
+            </td>
+            <td class="strike-col">${r.strike}${r.is_atm ? '<br><span style="font-size:8px; color:var(--accent);">ATM</span>' : ''}</td>
+            <td>
+              <div class="down" style="font-weight:700;">₹${r.pe_ltp.toFixed(1)}</div>
+              <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
+                <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','BUY',${r.pe_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
+                <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','SELL',${r.pe_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+              </div>
+            </td>
+            <td style="font-size:10px;">${(r.pe_oi/100000).toFixed(1)}L<br><span class="up">B:${r.pe_buyers_pct}%</span></td>
+          </tr>`;
+        });
+      } else {
+        head += `<tr><th>CE Δ / IV</th><th>Theta (Θ)</th><th class="strike-col">STRIKE</th><th>Gamma / Vega</th><th>PE Δ / IV</th></tr>`;
+        d.chain.forEach(r => {
+          head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
+            <td class="up" style="font-size:10px;">Δ ${r.ce_delta}<br>IV ${r.ce_iv}%</td>
+            <td class="down" style="font-size:10px;">${r.theta}</td>
+            <td class="strike-col">${r.strike}</td>
+            <td style="font-size:10px;">Γ ${r.gamma}<br>V ${r.vega}</td>
+            <td class="down" style="font-size:10px;">Δ ${r.pe_delta}<br>IV ${r.pe_iv}%</td>
+          </tr>`;
+        });
+      }
+      document.getElementById("ocs-table").innerHTML = head;
     }
-  };
-</script>
+
+    window.quickOCOrder = function(contract, side, price) {
+      orders.unshift({ sym: contract, side, price });
+      document.getElementById("oc-screen").style.display = "none";
+      document.getElementById("detail-screen").style.display = "none";
+      switchTab("orders");
+      renderOrders();
+    };
+
+    window.openOCScreen = async function() {
+      if (!dsAsset) return;
+      document.getElementById("ocs-title").innerText = dsAsset.sym + " Option Chain...";
+      document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px;">Loading ${dsAsset.sym} live Option Chain...</td></tr>`;
+      document.getElementById("oc-screen").style.display = "flex";
+      try {
+        const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(dsAsset.sym)}&strikes=10`);
+        lastOCData = await res.json();
+        document.getElementById("ocs-title").innerText = `${lastOCData.symbol} (${lastOCData.source === "LIVE_ANGEL" ? "LIVE" : "SIM"})`;
+        renderOCTable();
+      } catch (e) {
+        document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px; color:var(--red);">Option Chain load error.</td></tr>`;
+      }
+    };
+
+    // ===== LIVE AI SCAN BANNER INSIDE CHART STUDIO =====
+    window.scanInsideChart = async function() {
+      if (!dsAsset) return;
+      let bar = document.getElementById("cs-ai-banner");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "cs-ai-banner";
+        bar.style.cssText = "padding:8px 12px; background:#111827; border-bottom:1px solid #2a3348; font-size:11px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;";
+        const studio = document.getElementById("chart-studio");
+        studio.insertBefore(bar, studio.lastElementChild);
+      }
+      bar.innerHTML = `<span>Scanning <strong>${dsAsset.sym}</strong>...</span>`;
+      try {
+        const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(dsAsset.sym)}&style=intraday`);
+        const d = await res.json();
+        const col = (d.signal || "").includes("CALL") ? "var(--green)" : (d.signal || "").includes("PUT") ? "var(--red)" : "var(--gold)";
+        bar.innerHTML = `
+          <div>
+            <strong style="color:${col};">&#129302; ${d.signal}</strong> · <span>${d.recommended_contract}</span>
+            <span style="color:var(--muted); margin-left:6px;">E: ₹${d.entry} | T1: ₹${d.target_1} | SL: ₹${d.stop_loss}</span>
+          </div>
+          <button class="pill active" onclick="scanInsideChart()">&#128260; Re-Scan</button>`;
+      } catch (e) {
+        bar.innerHTML = `<span class="down">AI Scan failed — check backend</span>`;
+      }
+    };
+
+    const _origOpenChartStudio = window.openChartStudio;
+    window.openChartStudio = function() {
+      if (_origOpenChartStudio) _origOpenChartStudio();
+      setTimeout(window.scanInsideChart, 150);
+    };
+  </script>
+
+  <script>
+    // ===== SMART ASK AI BOT (HINDI / ENGLISH + FUND BASED STRIKE) =====
+    window.sendChat = async function() {
+      const inp = document.getElementById("chat-in");
+      const box = document.getElementById("chat-box");
+      const q = (inp.value || "").trim();
+      if (!q) return;
+
+      box.innerHTML += `<div class="msg user">${q}</div>`;
+      inp.value = "";
+      const loadingId = "ai-load-" + Date.now();
+      box.innerHTML += `<div class="msg bot" id="${loadingId}">Analyzing live market &amp; your query...</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch(`/api/ai/ask?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const el = document.getElementById(loadingId);
+        if (el) el.innerHTML = data.reply || "Could not analyze right now.";
+      } catch (e) {
+        const el = document.getElementById(loadingId);
+        if (el) el.innerText = "Network error — please try again.";
+      }
+      box.scrollTop = box.scrollHeight;
+    };
+  </script>
+
+  <script>
+    // ===== ALL-MARKET LIVE SEARCH (NSE / BSE / MCX) =====
+    let _searchTimer = null;
+    const searchInput = document.getElementById("search-inp");
+
+    if (searchInput) {
+      let drop = document.createElement("div");
+      drop.id = "global-search-drop";
+      drop.style.cssText = "position:absolute; left:12px; right:12px; top:56px; background:#0f1623; border:1px solid #2a3348; border-radius:10px; max-height:300px; overflow-y:auto; z-index:9999; display:none;";
+      searchInput.parentElement.appendChild(drop);
+
+      searchInput.addEventListener("input", function() {
+        const q = this.value.trim();
+        clearTimeout(_searchTimer);
+        if (q.length < 2) {
+          drop.style.display = "none";
+          return;
+        }
+        _searchTimer = setTimeout(async () => {
+          drop.style.display = "block";
+          drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--muted);">Searching all NSE/BSE/MCX stocks...</div>`;
+          try {
+            const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            if (!data.results || data.results.length === 0) {
+              drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--red);">No stock found for "${q}"</div>`;
+              return;
+            }
+            drop.innerHTML = data.results.map(s => `
+              <div onclick="openSearchedStock('${s.sym}','${s.exch}','${s.token}','${s.tradingsymbol}')"
+                   style="padding:10px 12px; border-bottom:1px solid #1e2638; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-weight:700; font-size:13px;">${s.sym}</div>
+                  <div style="font-size:10px; color:var(--muted);">${s.name} · ${s.exch}</div>
+                </div>
+                <span style="font-size:10px; color:var(--accent);">Token: ${s.token}</span>
+              </div>
+            `).join("");
+          } catch (e) {
+            drop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--red);">Search error — try again.</div>`;
+          }
+        }, 300);
+      });
+    }
+
+    window.openSearchedStock = async function(sym, exch, token, tradingsymbol) {
+      const drop = document.getElementById("global-search-drop");
+      if (drop) drop.style.display = "none";
+      document.getElementById("search-screen").style.display = "none";
+
+      let ltp = 100.0;
+      try {
+        const r = await fetch(`/api/live/ltp?exchange=${exch}&symbol=${encodeURIComponent(tradingsymbol)}&token=${token}`);
+        const d = await r.json();
+        if (d.ok && d.data && d.data.ltp) ltp = d.data.ltp;
+      } catch (e) {}
+
+      if (typeof openDetail === "function") {
+        openDetail({ sym, name: tradingsymbol, exch, price: ltp, chg: 0, token });
+      }
+    };
+  </script>
+
+  <script>
+    // ===== GOCHARTING LIVE CHART + AUTO OPTION CHAIN HOOK =====
+    window.getGoChartingSymbol = function(sym, exch) {
+      const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
+      const e = (exch || "NSE").toUpperCase();
+
+      if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTY";
+      if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKNIFTY";
+      if (s === "FINNIFTY") return "NSE:FINNIFTY";
+      if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
+      if (s === "SENSEX") return "BSE:SENSEX";
+      if (s === "BANKEX") return "BSE:BANKEX";
+
+      if (e === "MCX" || ["GOLD", "SILVER", "CRUDEOIL", "NATURALGAS", "COPPER", "ZINC"].some(c => s.includes(c))) {
+        if (s.includes("GOLD")) return "MCX:GOLD";
+        if (s.includes("SILVER")) return "MCX:SILVER";
+        if (s.includes("CRUDE")) return "MCX:CRUDEOIL";
+        if (s.includes("NATURAL")) return "MCX:NATURALGAS";
+        if (s.includes("COPPER")) return "MCX:COPPER";
+        if (s.includes("ZINC")) return "MCX:ZINC";
+        return "MCX:" + s;
+      }
+      return `${e === "BSE" ? "BSE" : "NSE"}:${s}`;
+    };
+
+    window.loadGoChartingChart = function(sym, exch) {
+      const host = document.getElementById("ds-chart-wrap");
+      if (!host) return;
+      const gcSym = window.getGoChartingSymbol(sym, exch);
+      const gcUrl = `https://gocharting.com/terminal?ticker=${encodeURIComponent(gcSym)}`;
+
+      host.innerHTML = `
+        <div style="border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#141c2c; border-bottom:1px solid #2a3348;">
+            <span style="font-size:12px; font-weight:700; color:#e5e7eb;">📈 ${gcSym} — GoCharting Live</span>
+            <a href="${gcUrl}" target="_blank" rel="noopener noreferrer"
+               style="font-size:11px; font-weight:600; color:#fff; background:#2563eb; padding:5px 10px; border-radius:6px; text-decoration:none;">
+              Open Full Chart ↗
+            </a>
+          </div>
+          <div style="width:100%; height:440px; background:#0f1623;">
+            <iframe src="${gcUrl}" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
+          </div>
+        </div>
+      `;
+    };
+
+    window.openOptionChainFor = async function(sym) {
+      const cleanSym = (sym || "NIFTY").toUpperCase().replace(" 50", "").replace(" BANK", "BANK").trim();
+      const mapped = cleanSym === "NIFTYBANK" ? "BANKNIFTY" : cleanSym;
+      try {
+        const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(mapped)}&strikes=10`);
+        const d = await res.json();
+        if (d.ok && typeof renderOCTable === "function") {
+          renderOCTable(d);
+        }
+      } catch (e) {}
+    };
+
+    const _origOpenDetail = window.openDetail;
+    window.openDetail = function(item, exchOrIsIdx) {
+      try {
+        if (typeof _origOpenDetail === "function") {
+          _origOpenDetail.apply(this, arguments);
+        }
+      } catch (err) {
+        console.error("Original openDetail error:", err);
+      }
+
+      try {
+        const sym = (typeof item === "string" ? item : (item?.sym || item?.symbol || item?.name || "NIFTY")).toString().trim();
+        const exch = (typeof item === "object" && item?.exch) ? item.exch : (typeof exchOrIsIdx === "string" ? exchOrIsIdx : "NSE");
+        window.loadGoChartingChart(sym, exch);
+
+        const u = sym.toUpperCase();
+        if (["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX", "BANKEX", "MIDCPNIFTY"].includes(u)) {
+          window.openOptionChainFor(u);
+        }
+      } catch (err) {
+        console.error("Chart/OC hook error:", err);
+      }
+    };
+  </script>
 </body>
 </html>
