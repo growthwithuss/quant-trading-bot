@@ -836,5 +836,121 @@
     }
   };
 </script>
+  <script>
+  // ===== PRO OPTION CHAIN: Buy/Sell + Greeks + Buyer/Seller =====
+  let ocViewMode = "oi"; // "oi" | "greeks"
+  let lastOCData = null;
+
+  function renderOCTable() {
+    if (!lastOCData) return;
+    const d = lastOCData;
+    const bullPct = Math.round((d.total_pe_oi / ((d.total_ce_oi + d.total_pe_oi) || 1)) * 100);
+    const bearPct = 100 - bullPct;
+
+    let head = `
+      <tr>
+        <td colspan="5" style="padding:8px; background:var(--surface); text-align:left;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; gap:6px;">
+              <button class="pill ${ocViewMode==='oi'?'active':''}" onclick="ocViewMode='oi'; renderOCTable();">OI &amp; Buyer/Seller</button>
+              <button class="pill ${ocViewMode==='greeks'?'active':''}" onclick="ocViewMode='greeks'; renderOCTable();">Greeks (Δ Θ Γ V)</button>
+            </div>
+            <span style="font-size:11px;"><strong>PCR:</strong> ${d.pcr} · <strong>Buyers:</strong> <span class="up">${bullPct}%</span> | <strong>Sellers:</strong> <span class="down">${bearPct}%</span></span>
+          </div>
+          <div style="height:6px; background:var(--red); border-radius:4px; overflow:hidden; margin-top:6px;">
+            <div style="width:${bullPct}%; height:100%; background:var(--green);"></div>
+          </div>
+        </td>
+      </tr>`;
+
+    if (ocViewMode === "oi") {
+      head += `<tr><th>Call OI / Buy%</th><th>CE LTP (Buy/Sell)</th><th class="strike-col">STRIKE</th><th>PE LTP (Buy/Sell)</th><th>Put OI / Buy%</th></tr>`;
+      d.chain.forEach(r => {
+        head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
+          <td style="font-size:10px;">${(r.ce_oi/100000).toFixed(1)}L<br><span class="up">B:${r.ce_buyers_pct}%</span></td>
+          <td>
+            <div class="up" style="font-weight:700;">₹${r.ce_ltp.toFixed(1)}</div>
+            <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
+              <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','BUY',${r.ce_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
+              <button onclick="quickOCOrder('${d.symbol} ${r.strike} CE','SELL',${r.ce_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+            </div>
+          </td>
+          <td class="strike-col">${r.strike}${r.is_atm ? '<br><span style="font-size:8px; color:var(--accent);">ATM</span>' : ''}</td>
+          <td>
+            <div class="down" style="font-weight:700;">₹${r.pe_ltp.toFixed(1)}</div>
+            <div style="display:flex; gap:3px; justify-content:center; margin-top:3px;">
+              <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','BUY',${r.pe_ltp})" style="background:var(--green); color:#052e16; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">B</button>
+              <button onclick="quickOCOrder('${d.symbol} ${r.strike} PE','SELL',${r.pe_ltp})" style="background:var(--red); color:#fff; border:none; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:800; cursor:pointer;">S</button>
+            </div>
+          </td>
+          <td style="font-size:10px;">${(r.pe_oi/100000).toFixed(1)}L<br><span class="up">B:${r.pe_buyers_pct}%</span></td>
+        </tr>`;
+      });
+    } else {
+      head += `<tr><th>CE Δ / IV</th><th>Theta (Θ)</th><th class="strike-col">STRIKE</th><th>Gamma / Vega</th><th>PE Δ / IV</th></tr>`;
+      d.chain.forEach(r => {
+        head += `<tr class="${r.is_atm ? 'atm-row' : ''}">
+          <td class="up" style="font-size:10px;">Δ ${r.ce_delta}<br>IV ${r.ce_iv}%</td>
+          <td class="down" style="font-size:10px;">${r.theta}</td>
+          <td class="strike-col">${r.strike}</td>
+          <td style="font-size:10px;">Γ ${r.gamma}<br>V ${r.vega}</td>
+          <td class="down" style="font-size:10px;">Δ ${r.pe_delta}<br>IV ${r.pe_iv}%</td>
+        </tr>`;
+      });
+    }
+    document.getElementById("ocs-table").innerHTML = head;
+  }
+
+  window.quickOCOrder = function(contract, side, price) {
+    orders.unshift({ sym: contract, side, price });
+    document.getElementById("oc-screen").style.display = "none";
+    document.getElementById("detail-screen").style.display = "none";
+    switchTab("orders");
+    renderOrders();
+  };
+
+  window.openOCScreen = async function() {
+    if (!dsAsset) return;
+    document.getElementById("ocs-title").innerText = dsAsset.sym + " Option Chain...";
+    document.getElementById("oc-screen").style.display = "flex";
+    const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(dsAsset.sym)}&strikes=10`);
+    lastOCData = await res.json();
+    document.getElementById("ocs-title").innerText = `${lastOCData.symbol} (${lastOCData.source === "LIVE_ANGEL" ? "LIVE" : "SIM"})`;
+    renderOCTable();
+  };
+
+  // ===== LIVE AI SCAN BANNER INSIDE CHART STUDIO =====
+  window.scanInsideChart = async function() {
+    if (!dsAsset) return;
+    let bar = document.getElementById("cs-ai-banner");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cs-ai-banner";
+      bar.style.cssText = "padding:8px 12px; background:#111827; border-bottom:1px solid #2a3348; font-size:11px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;";
+      const studio = document.getElementById("chart-studio");
+      studio.insertBefore(bar, studio.lastElementChild);
+    }
+    bar.innerHTML = `<span>Scanning <strong>${dsAsset.sym}</strong>...</span>`;
+    try {
+      const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(dsAsset.sym)}&style=intraday`);
+      const d = await res.json();
+      const col = d.signal.includes("CALL") ? "var(--green)" : d.signal.includes("PUT") ? "var(--red)" : "var(--gold)";
+      bar.innerHTML = `
+        <div>
+          <strong style="color:${col};">&#129302; ${d.signal}</strong> · <span>${d.recommended_contract}</span>
+          <span style="color:var(--muted); margin-left:6px;">E: ₹${d.entry} | T1: ₹${d.target_1} | SL: ₹${d.stop_loss}</span>
+        </div>
+        <button class="pill active" onclick="scanInsideChart()">&#128260; Re-Scan</button>`;
+    } catch (e) {
+      bar.innerHTML = `<span class="down">AI Scan failed — check backend</span>`;
+    }
+  };
+
+  const _origOpenChartStudio = window.openChartStudio;
+  window.openChartStudio = function() {
+    if (_origOpenChartStudio) _origOpenChartStudio();
+    setTimeout(window.scanInsideChart, 150);
+  };
+</script>
 </body>
 </html>
