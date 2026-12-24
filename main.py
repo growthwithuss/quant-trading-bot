@@ -905,6 +905,34 @@ def load_all_angel_scrips():
     except Exception as e:
         print("Scrip master load error:", e)
     return ALL_SCRIPS_CACHE
+    @app.get("/api/search")
+def search_all_scrips(q: str = "", limit: int = 40):
+    scrips = load_all_angel_scrips()
+    ql = (q or "").strip().lower()
+    if not ql:
+        return {"ok": True, "total": len(scrips), "results": scrips[:limit]}
+
+    exact = [s for s in scrips if s["sym"].lower() == ql]
+    starts = [s for s in scrips if s["sym"].lower().startswith(ql) and s not in exact]
+    contains = [s for s in scrips if (ql in s["sym"].lower() or ql in s["name"].lower()) and s not in exact and s not in starts]
+    results = (exact + starts + contains)[:limit]
+    return {"ok": True, "total": len(scrips), "results": results}
+
+
+@app.get("/api/all-symbols")
+def get_all_symbols(page: int = 1, size: int = 100, exch: str = ""):
+    scrips = load_all_angel_scrips()
+    if exch:
+        scrips = [s for s in scrips if s["exch"].upper() == exch.upper()]
+    start = max(0, (page - 1) * size)
+    end = start + size
+    return {
+        "ok": True,
+        "total": len(scrips),
+        "page": page,
+        "size": size,
+        "items": scrips[start:end],
+    }
 @app.get("/api/ai/ask")
 def ask_ai_bot(q: str = "", fund: float = 0.0):
     text = (q or "").lower().strip()
