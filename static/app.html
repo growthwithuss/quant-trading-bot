@@ -728,5 +728,122 @@
     if (localStorage.getItem("quantai_theme") === "light") toggleTheme();
     updateAuthUI(); renderAll();
   </script>
+  <style>
+  /* Clean High-Contrast Polish */
+  #detail-screen {
+    max-width: 900px;
+    margin: 0 auto;
+    box-shadow: 0 0 40px rgba(0,0,0,0.45);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  #ds-ticker-strip {
+    flex-shrink: 0 !important;
+    min-height: 54px !important;
+    align-items: center !important;
+    padding: 8px 14px !important;
+  }
+  #ds-line-chart {
+    width: 100% !important;
+    height: 220px !important;
+    display: block !important;
+  }
+  #ds-action-btns button {
+    font-size: 14px !important;
+    letter-spacing: 0.4px;
+    padding: 13px !important;
+    border-radius: 10px !important;
+  }
+  #ds-btn-oc,
+  #detail-screen > div:last-child button {
+    color: var(--accent) !important;
+    background: var(--surface) !important;
+    font-size: 13px !important;
+  }
+  /* Crisp Dark Default Look on Detail Page */
+  body.light #ds-btn-oc,
+  body.light #detail-screen > div:last-child button {
+    color: #1d4ed8 !important;
+  }
+  #detail-screen > div:last-child {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+</style>
+
+<script>
+  // HD Retina Sharp Line Chart (Angel One Style)
+  window.drawDetailLineChart = function(base, isUp) {
+    const c = document.getElementById("ds-line-chart");
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rectW = c.parentElement.clientWidth - 24 || 600;
+    const rectH = 220;
+
+    c.width = rectW * dpr;
+    c.height = rectH * dpr;
+    c.style.width = rectW + "px";
+    c.style.height = rectH + "px";
+
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rectW, rectH);
+
+    // Smooth realistic points
+    const N = 60;
+    const pts = [];
+    let p = base * (isUp ? 0.994 : 1.006);
+    for (let i = 0; i < N; i++) {
+      p += (Math.random() - (isUp ? 0.47 : 0.53)) * (base * 0.0018);
+      pts.push(p);
+    }
+    pts[N - 1] = base;
+
+    const max = Math.max(...pts), min = Math.min(...pts);
+    const rng = max - min || 1;
+    const padT = 18, padB = 18, padL = 8, padR = 16;
+    const color = isUp ? "#00c087" : "#f25c5c";
+
+    const xOf = i => padL + (i / (N - 1)) * (rectW - padL - padR);
+    const yOf = v => padT + ((max - v) / rng) * (rectH - padT - padB);
+
+    // Gradient Fill under line
+    const grad = ctx.createLinearGradient(0, padT, 0, rectH - padB);
+    grad.addColorStop(0, isUp ? "rgba(0,192,135,0.22)" : "rgba(242,92,92,0.22)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      if (i === 0) ctx.moveTo(xOf(i), yOf(v));
+      else ctx.lineTo(xOf(i), yOf(v));
+    });
+    ctx.lineTo(xOf(N - 1), rectH - padB);
+    ctx.lineTo(xOf(0), rectH - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Crisp Line
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      if (i === 0) ctx.moveTo(xOf(i), yOf(v));
+      else ctx.lineTo(xOf(i), yOf(v));
+    });
+    ctx.stroke();
+
+    // Live pulsing end dot
+    const ex = xOf(N - 1), ey = yOf(pts[N - 1]);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+    ctx.fillStyle = isUp ? "rgba(0,192,135,0.28)" : "rgba(242,92,92,0.28)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+</script>
 </body>
 </html>
