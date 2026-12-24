@@ -309,4 +309,487 @@
 
   <div class="modal-bg" id="modal-notif" onclick="if(event.target===this) closeModals()">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Live Alerts</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Live Alerts</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div>
+      <div id="notif-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-profile" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>My Profile</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div>
+      <input id="p-name" placeholder="Full Name" /><input id="p-email" placeholder="Email" /><input id="p-phone" placeholder="Mobile" /><input id="p-pan" placeholder="PAN" /><input id="p-demat" placeholder="Demat ID" />
+      <button class="btn-primary btn-green" onclick="saveProfile()">Save Information</button>
+      <p id="p-msg" style="color:var(--green); font-size:12px; text-align:center; margin-top:6px;"></p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-about" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>About Us</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">QuantAI Pro covers Equity, F&O, Commodities, ETFs, Mutual Funds, Bonds, IPOs, and Cash management with interactive candlestick charts and AI analysis.</p>
+      <p style="font-size:12px;">Developed by <strong style="color:var(--accent);">@growth_with_us</strong></p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-contact" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Contact</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div>
+      <p style="font-size:13px; margin:5px 0;"><strong>Dev:</strong> @growth_with_us</p>
+      <p style="font-size:13px; margin:5px 0;"><strong>Email:</strong> support@quantaipro.in</p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-login" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Login</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div>
+      <input id="l-name" placeholder="Your Name" /><input id="l-email" placeholder="Email Address" />
+      <button class="btn-primary" onclick="doLogin()">Login</button>
+    </div>
+  </div>
+
+  <script>
+    const indices = [
+      { sym: "NIFTY", cat: "FNO", ex: "NSE", expiry: "Expiry Tue", price: 25318.40, chg: -207.60, pct: -0.81, step: 50, sig: "SELL", rsi: 42, supertrend: "BEARISH", buyPct: 41 },
+      { sym: "SENSEX", cat: "FNO", ex: "BSE", expiry: "Expiry Today", price: 82321.44, chg: -643.89, pct: -0.78, step: 100, sig: "SELL", rsi: 41, supertrend: "BEARISH", buyPct: 40 },
+      { sym: "BANKNIFTY", cat: "FNO", ex: "NSE", expiry: "Expiry Wed", price: 63050.20, chg: 128.40, pct: 0.20, step: 100, sig: "BUY", rsi: 58, supertrend: "BULLISH", buyPct: 61 }
+    ];
+
+    const marketAssets = [
+      // EQUITY
+      { sym: "RELIANCE", cat: "EQUITY", ex: "NSE", price: 1285.40, pct: 1.12, sig: "BUY", rsi: 62, supertrend: "BULLISH", buyPct: 68 },
+      { sym: "TCS", cat: "EQUITY", ex: "NSE", price: 4120.50, pct: 0.65, sig: "BUY", rsi: 59, supertrend: "BULLISH", buyPct: 63 },
+      { sym: "HDFCBANK", cat: "EQUITY", ex: "NSE", price: 1742.10, pct: 0.88, sig: "BUY", rsi: 60, supertrend: "BULLISH", buyPct: 65 },
+      { sym: "INFY", cat: "EQUITY", ex: "NSE", price: 1865.30, pct: -0.54, sig: "HOLD", rsi: 47, supertrend: "NEUTRAL", buyPct: 48 },
+      { sym: "ICICIBANK", cat: "EQUITY", ex: "NSE", price: 1294.75, pct: 1.05, sig: "BUY", rsi: 64, supertrend: "BULLISH", buyPct: 69 },
+      { sym: "SBIN", cat: "EQUITY", ex: "NSE", price: 1092.20, pct: 1.15, sig: "BUY", rsi: 66, supertrend: "BULLISH", buyPct: 72 },
+      { sym: "BHARTIARTL", cat: "EQUITY", ex: "NSE", price: 1624.00, pct: 0.92, sig: "BUY", rsi: 61, supertrend: "BULLISH", buyPct: 64 },
+      { sym: "ITC", cat: "EQUITY", ex: "NSE", price: 298.70, pct: -1.71, sig: "SELL", rsi: 34, supertrend: "BEARISH", buyPct: 29 },
+      { sym: "LT", cat: "EQUITY", ex: "NSE", price: 3648.90, pct: 0.78, sig: "BUY", rsi: 57, supertrend: "BULLISH", buyPct: 60 },
+      { sym: "KOTAKBANK", cat: "EQUITY", ex: "NSE", price: 1785.00, pct: -0.32, sig: "HOLD", rsi: 49, supertrend: "NEUTRAL", buyPct: 50 },
+      { sym: "TATAMOTORS", cat: "EQUITY", ex: "NSE", price: 892.40, pct: 1.45, sig: "BUY", rsi: 65, supertrend: "BULLISH", buyPct: 70 },
+      { sym: "NTPC", cat: "EQUITY", ex: "NSE", price: 314.75, pct: -1.46, sig: "HOLD", rsi: 43, supertrend: "BEARISH", buyPct: 42 },
+      { sym: "ONGC", cat: "EQUITY", ex: "NSE", price: 215.27, pct: -1.20, sig: "SELL", rsi: 36, supertrend: "BEARISH", buyPct: 31 },
+      { sym: "POWERGRID", cat: "EQUITY", ex: "NSE", price: 265.95, pct: 1.20, sig: "BUY", rsi: 64, supertrend: "BULLISH", buyPct: 65 },
+      { sym: "WIPRO", cat: "EQUITY", ex: "NSE", price: 181.86, pct: -1.14, sig: "SELL", rsi: 39, supertrend: "BEARISH", buyPct: 38 },
+      { sym: "JSWSTEEL", cat: "EQUITY", ex: "NSE", price: 1308.60, pct: 0.72, sig: "BUY", rsi: 59, supertrend: "BULLISH", buyPct: 61 },
+      { sym: "SUNPHARMA", cat: "EQUITY", ex: "NSE", price: 1842.10, pct: 1.32, sig: "BUY", rsi: 67, supertrend: "BULLISH", buyPct: 71 },
+      { sym: "INDIGO", cat: "EQUITY", ex: "NSE", price: 5485.00, pct: 1.34, sig: "BUY", rsi: 68, supertrend: "BULLISH", buyPct: 74 },
+      { sym: "IOC", cat: "EQUITY", ex: "NSE", price: 145.74, pct: -0.27, sig: "HOLD", rsi: 48, supertrend: "NEUTRAL", buyPct: 49 },
+      { sym: "ADANIENT", cat: "EQUITY", ex: "NSE", price: 2498.00, pct: 1.62, sig: "BUY", rsi: 63, supertrend: "BULLISH", buyPct: 66 },
+      // COMMODITY (MCX)
+      { sym: "GOLD MCX", cat: "COMMODITY", ex: "MCX", price: 76850.00, pct: 0.52, sig: "BUY", rsi: 61, supertrend: "BULLISH", buyPct: 64 },
+      { sym: "SILVER MCX", cat: "COMMODITY", ex: "MCX", price: 91240.00, pct: 0.94, sig: "BUY", rsi: 64, supertrend: "BULLISH", buyPct: 67 },
+      { sym: "CRUDEOIL", cat: "COMMODITY", ex: "MCX", price: 5980.00, pct: -0.82, sig: "SELL", rsi: 39, supertrend: "BEARISH", buyPct: 37 },
+      { sym: "NATURALGAS", cat: "COMMODITY", ex: "MCX", price: 268.40, pct: 1.75, sig: "BUY", rsi: 66, supertrend: "BULLISH", buyPct: 70 },
+      { sym: "COPPER", cat: "COMMODITY", ex: "MCX", price: 824.10, pct: 0.31, sig: "HOLD", rsi: 51, supertrend: "NEUTRAL", buyPct: 52 },
+      // ETFs
+      { sym: "NIFTYBEES", cat: "ETF", ex: "NSE", price: 274.80, pct: 0.45, sig: "BUY", rsi: 58, supertrend: "BULLISH", buyPct: 62 },
+      { sym: "GOLDBEES", cat: "ETF", ex: "NSE", price: 65.40, pct: 0.58, sig: "BUY", rsi: 62, supertrend: "BULLISH", buyPct: 66 },
+      { sym: "BANKBEES", cat: "ETF", ex: "NSE", price: 538.90, pct: 0.22, sig: "HOLD", rsi: 52, supertrend: "NEUTRAL", buyPct: 53 },
+      { sym: "SILVERBEES", cat: "ETF", ex: "NSE", price: 89.20, pct: 0.89, sig: "BUY", rsi: 63, supertrend: "BULLISH", buyPct: 65 },
+      { sym: "ITBEES", cat: "ETF", ex: "NSE", price: 44.15, pct: -0.35, sig: "HOLD", rsi: 46, supertrend: "NEUTRAL", buyPct: 47 },
+      // F&O FUTURES
+      { sym: "NIFTY FUT", cat: "FNO", ex: "NFO", price: 25395.00, pct: -0.75, sig: "SELL", rsi: 41, supertrend: "BEARISH", buyPct: 40 },
+      { sym: "BANKNIFTY FUT", cat: "FNO", ex: "NFO", price: 63180.00, pct: 0.28, sig: "BUY", rsi: 57, supertrend: "BULLISH", buyPct: 59 },
+      { sym: "RELIANCE FUT", cat: "FNO", ex: "NFO", price: 1291.50, pct: 1.18, sig: "BUY", rsi: 63, supertrend: "BULLISH", buyPct: 68 }
+    ];
+
+    const mutualFunds = [
+      { name: "Parag Parikh Flexi Cap", cat: "Flexi Cap", nav: 84.12, ret1y: "+24.6%", min: "₹500" },
+      { name: "Nippon India Small Cap", cat: "Small Cap", nav: 178.40, ret1y: "+31.2%", min: "₹100" },
+      { name: "UTI Nifty 50 Index Fund", cat: "Index", nav: 162.85, ret1y: "+18.4%", min: "₹500" },
+      { name: "HDFC Mid-Cap Opportunities", cat: "Mid Cap", nav: 194.20, ret1y: "+28.9%", min: "₹100" }
+    ];
+
+    const bonds = [
+      { name: "7.18% GS 2033 Govt Bond", ytm: "7.02%", rating: "Sovereign", min: "₹10,000" },
+      { name: "Sovereign Gold Bond (SGB)", ytm: "2.5% + Gold", rating: "Govt of India", min: "₹7,685" },
+      { name: "REC Ltd Tax-Free Bond", ytm: "7.45%", rating: "AAA", min: "₹1,000" }
+    ];
+
+    const ipos = [
+      { name: "Apex Green Energy Ltd", status: "OPEN", price: "₹310 – ₹326", lot: "46 Shares", gmp: "+₹48 (14.7%)" },
+      { name: "FinTech Nova India", status: "UPCOMING", price: "₹520 – ₹548", lot: "27 Shares", gmp: "+₹65 (11.8%)" },
+      { name: "Bharat Rail Systems", status: "OPEN", price: "₹180 – ₹192", lot: "78 Shares", gmp: "+₹24 (12.5%)" }
+    ];
+
+    let activeSeg = "EQUITY";
+    let ocIndex = "NIFTY";
+    let orderTab = "positions";
+    let searchTerm = "";
+    let paperOrders = [];
+    let currentAsset = null;
+    let currentTF = "5m";
+    let notifications = [
+      "BUY Signal: SBIN @ ₹1,092 | TGT ₹1,122 | SL ₹1,076",
+      "GOLD MCX Breakout above ₹76,800 | Bullish Flow 64%",
+      "IPO Open: Apex Green Energy (GMP +14.7%)"
+    ];
+
+    const fmt = n => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const calcLevels = s => s.sig === "BUY"
+      ? { entry: s.price, tgt: s.price * 1.028, sl: s.price * 0.986, tsl: s.price * 0.992 }
+      : s.sig === "SELL"
+      ? { entry: s.price, tgt: s.price * 0.972, sl: s.price * 1.014, tsl: s.price * 1.008 }
+      : { entry: s.price, tgt: s.price * 1.015, sl: s.price * 0.985, tsl: s.price * 0.99 };
+
+    function renderAll() {
+      // Top Index Strip
+      document.getElementById("index-strip").innerHTML = indices.map(i => {
+        const cls = i.pct >= 0 ? "up" : "down", sign = i.pct >= 0 ? "+" : "";
+        return `<div class="idx-card" onclick="openChartModal('${i.sym}', true)">
+          <div class="idx-top"><span>${i.sym}</span><span class="exp-tag">${i.expiry}</span></div>
+          <div class="idx-val ${cls}">${fmt(i.price)}<span class="idx-chg">${sign}${i.pct.toFixed(2)}%</span></div>
+        </div>`;
+      }).join("");
+
+      renderSegment();
+      renderOptionChain();
+      renderWatchlist();
+      renderSignals();
+      renderOrders();
+      document.getElementById("notif-list").innerHTML = notifications.map(n => `<div class="card" style="font-size:12px; margin-bottom:6px;">${n}</div>`).join("");
+    }
+
+    function renderSegment() {
+      const box = document.getElementById("segment-content");
+      const title = document.getElementById("seg-title");
+      const cnt = document.getElementById("seg-count");
+
+      if (activeSeg === "MF") {
+        title.innerText = "Mutual Funds (Direct Growth)"; cnt.innerText = mutualFunds.length + " Funds";
+        box.innerHTML = `<div class="stock-list">` + mutualFunds.map(m => `
+          <div class="stock-row">
+            <div><div class="s-sym">${m.name}</div><div class="s-sub">${m.cat} · Min SIP ${m.min}</div></div>
+            <div><div class="s-ltp">NAV ₹${m.nav}</div><div class="s-chg up">1Y: ${m.ret1y}</div></div>
+          </div>`).join("") + `</div>`;
+      } else if (activeSeg === "BOND") {
+        title.innerText = "Bonds & Govt Securities"; cnt.innerText = bonds.length + " Active";
+        box.innerHTML = `<div class="stock-list">` + bonds.map(b => `
+          <div class="stock-row">
+            <div><div class="s-sym">${b.name}</div><div class="s-sub">${b.rating} · Min ${b.min}</div></div>
+            <div><div class="s-ltp up">${b.ytm}</div><div class="s-chg">YTM</div></div>
+          </div>`).join("") + `</div>`;
+      } else if (activeSeg === "IPO") {
+        title.innerText = "Active & Upcoming IPOs"; cnt.innerText = ipos.length + " IPOs";
+        box.innerHTML = ipos.map(ip => `
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+            <div><div class="s-sym">${ip.name} <span class="sig-badge ${ip.status==='OPEN'?'sig-buy':'sig-hold'}">${ip.status}</span></div>
+            <div class="s-sub">Price: ${ip.price} · Lot: ${ip.lot}</div></div>
+            <div class="up" style="font-size:12px; font-weight:700;">GMP ${ip.gmp}</div>
+          </div>`).join("");
+      } else if (activeSeg === "CASH") {
+        title.innerText = "Cash & Margin Balances"; cnt.innerText = "Live";
+        box.innerHTML = `<div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Available Cash</div><div class="kpi-val up">₹1,00,000.00</div></div>
+          <div class="kpi"><div class="kpi-label">Collateral Margin</div><div class="kpi-val">₹0.00</div></div>
+          <div class="kpi"><div class="kpi-label">Used Margin</div><div class="kpi-val" id="seg-used">₹0.00</div></div>
+          <div class="kpi"><div class="kpi-label">Withdrawable</div><div class="kpi-val up">₹1,00,000.00</div></div>
+        </div>`;
+      } else {
+        const list = marketAssets.filter(a => a.cat === activeSeg);
+        title.innerText = `${activeSeg} Market (Tap for Live Chart)`; cnt.innerText = list.length + " Live";
+        box.innerHTML = `<div class="stock-list">` + list.map(s => {
+          const cls = s.pct >= 0 ? "up" : "down", sign = s.pct >= 0 ? "+" : "";
+          return `<div class="stock-row" onclick="openChartModal('${s.sym}', false)">
+            <div><div class="s-sym">${s.sym} <span class="tag-cat">${s.ex}</span></div><div class="s-sub">RSI ${s.rsi} · ${s.supertrend} · ${s.sig}</div></div>
+            <div><div class="s-ltp ${cls}">₹${fmt(s.price)}</div><div class="s-chg ${cls}">${sign}${s.pct.toFixed(2)}%</div></div>
+          </div>`;
+        }).join("") + `</div>`;
+      }
+    }
+
+    function renderWatchlist() {
+      const fl = marketAssets.filter(s => s.sym.toLowerCase().includes(searchTerm));
+      document.getElementById("watchlist-rows").innerHTML = fl.map(s => {
+        const cls = s.pct >= 0 ? "up" : "down", sign = s.pct >= 0 ? "+" : "";
+        return `<div class="stock-row" onclick="openChartModal('${s.sym}', false)">
+          <div><div class="s-sym">${s.sym} <span class="tag-cat">${s.cat}</span></div><div class="s-sub">${s.ex} · RSI ${s.rsi}</div></div>
+          <div><div class="s-ltp ${cls}">₹${fmt(s.price)}</div><div class="s-chg ${cls}">${sign}${s.pct.toFixed(2)}%</div></div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderSignals() {
+      const picks = marketAssets.filter(s => s.sig !== "HOLD").slice(0, 8);
+      document.getElementById("signals-cards").innerHTML = picks.map(s => {
+        const lv = calcLevels(s);
+        const bCls = s.sig === "BUY" ? "sig-buy" : "sig-sell";
+        return `<div class="card" onclick="openChartModal('${s.sym}', false)" style="cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>${s.sym}</strong> <span class="tag-cat">${s.cat}</span> <span style="font-size:11px; color:var(--muted);">RSI ${s.rsi}</span></div>
+            <span class="sig-badge ${bCls}">${s.sig}</span>
+          </div>
+          <div class="trade-grid">
+            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(lv.entry)}</div></div>
+            <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(lv.tgt)}</div></div>
+            <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(lv.sl)}</div></div>
+            <div class="t-box"><div class="t-lbl">TRAIL SL</div><div class="t-val" style="color:var(--gold);">₹${fmt(lv.tsl)}</div></div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderOptionChain() {
+      const idx = indices.find(i => i.sym === ocIndex) || indices[0];
+      const atm = Math.round(idx.price / idx.step) * idx.step;
+      let rows = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
+      for (let k = -3; k <= 3; k++) {
+        const strike = atm + k * idx.step;
+        const diff = idx.price - strike;
+        const ce = Math.max(8, (diff > 0 ? diff : 0) + 115 - Math.abs(k) * 18);
+        const pe = Math.max(8, (diff < 0 ? -diff : 0) + 110 - Math.abs(k) * 18);
+        rows += `<tr class="${k===0?'atm-row':''}"><td>${(18+Math.abs(k)*6).toFixed(1)}L</td><td class="up">₹${ce.toFixed(1)}</td><td class="strike-col">${strike}</td><td class="down">₹${pe.toFixed(1)}</td><td>${(16+Math.abs(k)*5).toFixed(1)}L</td></tr>`;
+      }
+      document.getElementById("oc-table").innerHTML = rows;
+    }
+
+    // INTERACTIVE CANDLESTICK CHART MODAL
+    function openChartModal(sym, isIndex) {
+      currentAsset = isIndex ? indices.find(i => i.sym === sym) : marketAssets.find(a => a.sym === sym);
+      if (!currentAsset) return;
+      const s = currentAsset, lv = calcLevels(s);
+      const bCls = s.sig === "BUY" ? "sig-buy" : (s.sig === "SELL" ? "sig-sell" : "sig-hold");
+      document.getElementById("detail-content").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div><h3 style="margin:0;">${s.sym} <span class="sig-badge ${bCls}">${s.sig}</span></h3>
+          <div style="font-size:11px; color:var(--muted);">${s.ex} · ${s.cat} Live Chart</div></div>
+          <span style="cursor:pointer; font-size:22px;" onclick="closeModals()">&times;</span>
+        </div>
+        <div style="font-size:20px; font-weight:800;" class="${s.pct>=0?'up':'down'}">₹${fmt(s.price)} (${s.pct>=0?'+':''}${s.pct.toFixed(2)}%)</div>
+        <div class="pill-row">
+          ${['1m','5m','15m','1H','1D'].map(tf => `<button class="pill ${tf===currentTF?'active':''}" onclick="setTF('${tf}')">${tf}</button>`).join("")}
+        </div>
+        <div class="chart-wrap"><canvas id="live-chart" width="380" height="210"></canvas></div>
+        <div class="trade-grid">
+          <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(lv.entry)}</div></div>
+          <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(lv.tgt)}</div></div>
+          <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(lv.sl)}</div></div>
+          <div class="t-box"><div class="t-lbl">TRAIL SL</div><div class="t-val" style="color:var(--gold);">₹${fmt(lv.tsl)}</div></div>
+        </div>
+        <div class="fp-row" style="margin-top:10px;">
+          <span class="up">Buy ${s.buyPct}%</span>
+          <div class="fp-bar"><div class="fp-buy" style="width:${s.buyPct}%"></div><div class="fp-sell" style="width:${100-s.buyPct}%"></div></div>
+          <span class="down">Sell ${100-s.buyPct}%</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-primary btn-green" onclick="placePaperOrder('${s.sym}','BUY',${s.price})">PAPER BUY</button>
+          <button class="btn-primary btn-red" onclick="placePaperOrder('${s.sym}','SELL',${s.price})">PAPER SELL</button>
+        </div>
+      `;
+      document.getElementById("modal-detail").classList.add("open");
+      setTimeout(() => drawCandleChart(s.price, currentTF), 20);
+    }
+
+    function setTF(tf) {
+      currentTF = tf;
+      openChartModal(currentAsset.sym, indices.some(i => i.sym === currentAsset.sym));
+    }
+
+    function drawCandleChart(basePrice, tf) {
+      const c = document.getElementById("live-chart");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Generate realistic candles around basePrice
+      const N = 28;
+      const candles = [];
+      let p = basePrice * (0.988 + Math.random() * 0.008);
+      for (let i = 0; i < N; i++) {
+        const vol = basePrice * (tf === "1D" ? 0.012 : tf === "1H" ? 0.007 : 0.003);
+        const open = p;
+        const close = open + (Math.random() - 0.48) * vol * 1.4;
+        const high = Math.max(open, close) + Math.random() * vol * 0.6;
+        const low = Math.min(open, close) - Math.random() * vol * 0.6;
+        candles.push({ open, high, low, close });
+        p = close;
+      }
+      candles[N - 1].close = basePrice;
+
+      const maxP = Math.max(...candles.map(x => x.high));
+      const minP = Math.min(...candles.map(x => x.low));
+      const range = maxP - minP || 1;
+      const padT = 18, padB = 18, padR = 54;
+      const chartH = H - padT - padB;
+      const yOf = val => padT + ((maxP - val) / range) * chartH;
+
+      // Grid & Price Labels
+      ctx.strokeStyle = "rgba(148,163,184,0.18)";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px sans-serif";
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (chartH / 4) * g;
+        const val = maxP - (range / 4) * g;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(val.toFixed(0), W - padR + 4, y + 3);
+      }
+
+      // Draw Candles
+      const stepX = (W - padR - 8) / N;
+      const cw = Math.max(3, stepX * 0.6);
+      candles.forEach((d, i) => {
+        const x = 6 + i * stepX;
+        const isUp = d.close >= d.open;
+        ctx.strokeStyle = isUp ? "#00c087" : "#f25c5c";
+        ctx.fillStyle = isUp ? "#00c087" : "#f25c5c";
+        ctx.beginPath();
+        ctx.moveTo(x + cw / 2, yOf(d.high));
+        ctx.lineTo(x + cw / 2, yOf(d.low));
+        ctx.stroke();
+        const top = yOf(Math.max(d.open, d.close));
+        const bot = yOf(Math.min(d.open, d.close));
+        ctx.fillRect(x, top, cw, Math.max(2, bot - top));
+      });
+
+      // EMA Trend Line overlay
+      ctx.strokeStyle = "#3b82f6";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      let ema = candles[0].close;
+      candles.forEach((d, i) => {
+        ema = d.close * 0.25 + ema * 0.75;
+        const x = 6 + i * stepX + cw / 2;
+        if (i === 0) ctx.moveTo(x, yOf(ema)); else ctx.lineTo(x, yOf(ema));
+      });
+      ctx.stroke();
+    }
+
+    function placePaperOrder(sym, side, price) {
+      paperOrders.unshift({ sym, side, price, qty: 1, tsl: (side === "BUY" ? price * 0.99 : price * 1.01) });
+      notifications.unshift(`Paper ${side}: ${sym} @ ₹${fmt(price)}`);
+      closeModals(); switchTab("orders"); renderAll();
+    }
+
+    function renderOrders() {
+      const el = document.getElementById("orders-content");
+      if (!paperOrders.length) {
+        el.innerHTML = `<div class="card" style="text-align:center; padding:32px 14px;"><h4>No open ${orderTab} right now</h4><p style="font-size:12px; color:var(--muted); margin-top:4px;">Tap any asset chart and place a Paper Buy/Sell.</p></div>`;
+        return;
+      }
+      el.innerHTML = paperOrders.map(o => `<div class="card" style="display:flex; justify-content:space-between;">
+        <div><strong>${o.sym}</strong> <span class="sig-badge ${o.side==='BUY'?'sig-buy':'sig-sell'}">${o.side}</span>
+        <div class="s-sub">Entry ₹${fmt(o.price)} · TSL ₹${fmt(o.tsl)}</div></div>
+        <div class="up" style="font-weight:700;">OPEN</div>
+      </div>`).join("");
+    }
+
+    // Search Suggestions across ALL assets
+    function onSearchInput(val) {
+      const box = document.getElementById("search-suggestions");
+      const q = val.trim().toLowerCase();
+      if (!q) { box.style.display = "none"; return; }
+      const all = [
+        ...indices.map(i => ({ sym: i.sym, cat: "INDEX", price: i.price, isIdx: true })),
+        ...marketAssets.map(a => ({ sym: a.sym, cat: a.cat, price: a.price, isIdx: false }))
+      ].filter(x => x.sym.toLowerCase().includes(q) || x.cat.toLowerCase().includes(q));
+      if (!all.length) { box.style.display = "none"; return; }
+      box.innerHTML = all.slice(0, 8).map(m => `<div class="sug-item" onclick="document.getElementById('search-suggestions').style.display='none'; openChartModal('${m.sym}', ${m.isIdx});">
+        <span><strong>${m.sym}</strong> <small style="color:var(--muted);">${m.cat}</small></span>
+        <span>₹${fmt(m.price)}</span>
+      </div>`).join("");
+      box.style.display = "block";
+    }
+
+    function askQuick(q) { document.getElementById("chat-in").value = q; sendChat(); }
+    function sendChat() {
+      const inp = document.getElementById("chat-in"), q = inp.value.trim();
+      if (!q) return;
+      const box = document.getElementById("chat-box");
+      box.innerHTML += `<div class="msg user">${q}</div>`; inp.value = "";
+      const ql = q.toLowerCase();
+      let ans = "Strongest BUY signals right now: <strong>SBIN</strong> (RSI 66), <strong>RELIANCE</strong> (RSI 62), <strong>INDIGO</strong>, aur <strong>GOLD MCX</strong>. Kisi ka bhi naam likho — chart aur Entry/SL/Target turant bataunga!";
+      const found = [...indices, ...marketAssets].find(a => ql.includes(a.sym.toLowerCase()));
+      if (found) {
+        const lv = calcLevels(found);
+        ans = `<strong>${found.sym} (${found.sig})</strong><br>Entry: ₹${fmt(lv.entry)} | Target: ₹${fmt(lv.tgt)} | SL: ₹${fmt(lv.sl)} | TSL: ₹${fmt(lv.tsl)}<br>RSI: ${found.rsi} | ${found.supertrend} | Buy Flow: ${found.buyPct}%`;
+      } else if (ql.includes("trail")) {
+        ans = "Trailing SL (TSL) profit badhne ke saath SL ko auto-shift karta hai (~0.8% trailing gap).";
+      } else if (ql.includes("option") || ql.includes("pcr")) {
+        ans = `${ocIndex} live Option Chain Market tab mein open hai. PCR 1.0+ bullish bias dikhata hai.`;
+      }
+      setTimeout(() => { box.innerHTML += `<div class="msg bot">${ans}</div>`; box.scrollTop = box.scrollHeight; }, 200);
+    }
+
+    // Live ticks
+    setInterval(() => {
+      indices.forEach(i => { const d = (Math.random() - 0.5) * 10; i.price += d; i.pct += (d / i.price) * 100; });
+      marketAssets.forEach(a => { const d = (Math.random() - 0.5) * (a.price * 0.0018); a.price += d; });
+      renderAll();
+    }, 3000);
+
+    function switchTab(t) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("page-" + t).classList.add("active");
+      document.getElementById("tab-" + t).classList.add("active");
+    }
+    function switchSegment(seg, btn) {
+      activeSeg = seg;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active"); renderSegment();
+    }
+    function switchOC(sym, btn) {
+      ocIndex = sym;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active"); renderOptionChain();
+    }
+    function switchOrderTab(m, btn) {
+      orderTab = m;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active"); renderOrders();
+    }
+    function filterWatchlist(v) { searchTerm = v.toLowerCase().trim(); renderWatchlist(); }
+    function toggleTheme() {
+      document.body.classList.toggle("light");
+      const l = document.body.classList.contains("light");
+      localStorage.setItem("quantai_theme", l ? "light" : "dark");
+      document.getElementById("theme-btn").innerHTML = l ? "&#9728;&#65039;" : "&#127769;";
+    }
+    function toggleDrawer() {
+      const d = document.getElementById("drawer"), o = document.getElementById("overlay");
+      o.style.display = d.classList.toggle("open") ? "block" : "none";
+    }
+    function openModal(id) {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("overlay").style.display = "none";
+      closeModals(); document.getElementById(id).classList.add("open");
+      if (id === "modal-notif") document.getElementById("notif-dot").style.display = "none";
+    }
+    function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
+    function saveDemat() {
+      const d = { broker: document.getElementById("dm-broker").value, client: document.getElementById("dm-client").value };
+      localStorage.setItem("quantai_demat", JSON.stringify(d));
+      document.getElementById("dm-msg").innerText = d.broker + " connected!";
+      document.getElementById("demat-status-text").innerText = d.broker;
+    }
+    function saveProfile() {
+      localStorage.setItem("quantai_profile", JSON.stringify({ full_name: document.getElementById("p-name").value, email: document.getElementById("p-email").value }));
+      document.getElementById("p-msg").innerText = "Information saved!";
+    }
+    function updateAuthUI() {
+      const u = JSON.parse(localStorage.getItem("quantai_user") || "null"), ok = !!(u && u.email);
+      document.getElementById("d-name").innerText = ok ? u.name : "Guest User";
+      document.getElementById("d-email").innerText = ok ? u.email : "Not logged in";
+      const btn = document.getElementById("d-auth");
+      btn.innerHTML = ok ? "&#128682; Logout" : "&#128274; Login";
+      btn.style.color = ok ? "var(--red)" : "var(--green)";
+    }
+    function handleAuth() {
+      const u = JSON.parse(localStorage.getItem("quantai_user") || "null");
+      if (u && u.email) { localStorage.removeItem("quantai_user"); updateAuthUI(); toggleDrawer(); }
+      else openModal("modal-login");
+    }
+    function doLogin() {
+      const email = document.getElementById("l-email").value.trim(); if (!email) return;
+      localStorage.setItem("quantai_user", JSON.stringify({ name: document.getElementById("l-name").value.trim() || "Trader", email }));
+      updateAuthUI(); closeModals();
+    }
+
+    if (localStorage.getItem("quantai_theme") === "light") toggleTheme();
+    updateAuthUI();
+    renderAll();
+  </script>
+</body>
+</html>
