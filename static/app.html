@@ -6,12 +6,12 @@
   <title>QuantAI Pro — Trading & Algo AI</title>
   <style>
     :root {
-      --bg: #0c1017;
-      --surface: #141a24;
-      --surface-2: #1c2432;
-      --border: #263142;
+      --bg: #111622;
+      --surface: #181e2c;
+      --surface-2: #222a3c;
+      --border: #2a3348;
       --text: #f1f5f9;
-      --muted: #94a3b8;
+      --muted: #8b96ad;
       --green: #00c087;
       --red: #f25c5c;
       --accent: #3f7de8;
@@ -31,819 +31,732 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text);
-      padding-top: 112px; padding-bottom: 72px; min-height: 100vh;
+      padding-bottom: 70px; min-height: 100vh;
     }
-    .top-header { position: fixed; top: 0; left: 0; right: 0; z-index: 900; background: var(--surface); border-bottom: 1px solid var(--border); }
-    .header-row { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 12px; }
-    .h-left, .h-right { display: flex; align-items: center; gap: 6px; }
-    .icon-btn { background: none; border: none; color: var(--text); font-size: 19px; cursor: pointer; padding: 6px; border-radius: 8px; position: relative; }
-    .badge-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--red); border-radius: 50%; }
-    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
-    .live-pill { font-size: 10px; font-weight: 700; color: var(--green); background: rgba(0,192,135,0.12); border: 1px solid rgba(0,192,135,0.3); padding: 3px 7px; border-radius: 20px; display: flex; align-items: center; gap: 4px; }
-    .live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
-
-    .ticker-strip { display: flex; overflow-x: auto; gap: 10px; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--border); scrollbar-width: none; }
-    .ticker-strip::-webkit-scrollbar { display: none; }
-    .idx-card { flex: 0 0 auto; min-width: 150px; padding-right: 10px; border-right: 1px solid var(--border); cursor: pointer; }
-    .idx-card:last-child { border-right: none; }
-    .idx-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; }
-    .exp-tag { font-size: 9px; color: #93c5fd; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
-    .idx-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-    .idx-chg { font-size: 10px; margin-left: 4px; font-weight: 600; }
     .up { color: var(--green); }
     .down { color: var(--red); }
 
-    .search-wrap { position: relative; margin-bottom: 10px; }
-    .search-box { width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 14px; outline: none; }
-    .suggestions { display: none; position: absolute; top: 44px; left: 0; right: 0; z-index: 800; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; max-height: 240px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-    .sug-item { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 13px; cursor: pointer; }
-    .sug-item:last-child { border-bottom: none; }
+    /* Top Header */
+    .top-bar {
+      position: sticky; top: 0; z-index: 800;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 12px 0;
+    }
+    .top-row { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
+    .icon-action {
+      background: none; border: none; color: var(--text); font-size: 19px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    }
+    .icon-action small { font-size: 9px; color: var(--muted); font-weight: 600; }
+    .search-pill {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; gap: 8px;
+      color: var(--muted); font-size: 13px; cursor: pointer;
+    }
+    .seg-tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; }
+    .seg-tabs::-webkit-scrollbar { display: none; }
+    .seg-tab {
+      background: none; border: none; border-bottom: 3px solid transparent;
+      color: var(--muted); font-size: 13px; font-weight: 700; padding: 8px 2px 10px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .seg-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-    .page { display: none; padding: 12px; }
+    /* Ticker Strip */
+    .ticker-strip {
+      display: flex; overflow-x: auto; gap: 12px; padding: 10px 12px;
+      background: var(--bg); border-bottom: 1px solid var(--border); scrollbar-width: none;
+    }
+    .ticker-strip::-webkit-scrollbar { display: none; }
+    .idx-card {
+      flex: 0 0 auto; min-width: 155px; padding-right: 12px;
+      border-right: 1px solid var(--border); cursor: pointer;
+    }
+    .idx-card:last-child { border-right: none; }
+    .idx-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; }
+    .exp-badge { font-size: 9px; color: #93c5fd; background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; }
+    .idx-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
+    .idx-chg { font-size: 10px; margin-left: 4px; font-weight: 600; }
+
+    /* Pages */
+    .page { display: none; }
     .page.active { display: block; }
-    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; }
-    .section-head h3 { font-size: 14px; font-weight: 700; }
-    .section-head span { font-size: 11px; color: var(--accent); font-weight: 700; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-    .pill-row { display: flex; gap: 6px; margin: 6px 0 10px; overflow-x: auto; scrollbar-width: none; }
+    .pad { padding: 12px; }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+    .sec-head h3 { font-size: 15px; font-weight: 700; }
+    .sec-head span { font-size: 12px; color: var(--accent); font-weight: 600; cursor: pointer; }
+
+    /* Cards & H-Scroll */
+    .h-scroll { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .s-card {
+      flex: 0 0 148px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; cursor: pointer;
+    }
+    .s-card .sym { font-size: 13px; font-weight: 700; }
+    .s-card .ltp { font-size: 14px; font-weight: 800; margin-top: 10px; }
+    .s-card .chg { font-size: 11px; font-weight: 600; margin-top: 3px; }
+
+    .banner {
+      background: linear-gradient(135deg, #1d2842, #181e2c); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between;
+      align-items: center; margin: 12px 0;
+    }
+    .banner h4 { font-size: 13px; font-weight: 700; }
+    .banner p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pill-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 10px; }
     .pill-row::-webkit-scrollbar { display: none; }
-    .pill { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer; white-space: nowrap; }
-    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .pill {
+      padding: 6px 12px; border-radius: 18px; font-size: 11px; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer; white-space: nowrap;
+    }
+    .pill.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
 
-    .stock-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .stock-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 13px; border-bottom: 1px solid var(--border); cursor: pointer; }
-    .stock-row:last-child { border-bottom: none; }
-    .s-sym { font-size: 13px; font-weight: 700; }
-    .s-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .s-ltp { font-size: 13px; font-weight: 700; text-align: right; }
-    .s-chg { font-size: 11px; margin-top: 2px; font-weight: 600; text-align: right; }
-    .tag-cat { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--muted); margin-left: 4px; }
+    /* Products Grid */
+    .prod-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .prod-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 4px; text-align: center; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .prod-ic { font-size: 20px; margin-bottom: 4px; }
 
-    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px; }
-    .kpi-label { font-size: 11px; color: var(--muted); }
-    .kpi-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
-    .sig-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    /* Lists */
+    .list-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 13px; border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .l-sym { font-size: 13px; font-weight: 700; }
+    .l-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .l-ltp { font-size: 13px; font-weight: 700; text-align: right; }
+    .l-chg { font-size: 11px; margin-top: 2px; font-weight: 600; text-align: right; }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-sm { padding: 7px 12px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 11px; cursor: pointer; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .sig-badge { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
     .sig-buy { background: rgba(0,192,135,0.16); color: var(--green); }
     .sig-sell { background: rgba(242,92,92,0.16); color: var(--red); }
-    .sig-hold { background: rgba(245,158,11,0.16); color: var(--gold); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; z-index: 850;
+    }
+    .nav-btn {
+      flex: 1; background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn .ic { font-size: 18px; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Floating AI Bot Shortcut */
+    .ai-fab {
+      position: fixed; bottom: 76px; right: 14px; z-index: 840;
+      background: var(--accent); color: #fff; border: none; border-radius: 24px;
+      padding: 10px 14px; font-size: 12px; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45); cursor: pointer;
+    }
+
+    /* Full-Screen Overlays */
+    .full-screen {
+      display: none; position: fixed; inset: 0; background: var(--bg);
+      z-index: 1200; flex-direction: column; overflow-y: auto;
+    }
+    .fs-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .fs-back { background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; }
     .trade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; text-align: center; }
     .t-box { background: var(--surface-2); border-radius: 6px; padding: 6px 4px; }
     .t-lbl { font-size: 9px; color: var(--muted); }
     .t-val { font-size: 11px; font-weight: 700; margin-top: 2px; }
-
-    .oc-table, .depth-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
-    .oc-table th, .depth-table th { background: var(--surface-2); padding: 7px 4px; color: var(--muted); border-bottom: 1px solid var(--border); }
-    .oc-table td, .depth-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .oc-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
+    .oc-table th { background: var(--surface-2); padding: 7px 4px; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .oc-table td { padding: 7px 4px; border-bottom: 1px solid var(--border); }
     .strike-col { background: var(--surface-2); font-weight: 800; }
     .atm-row { background: var(--accent-soft); }
-
-    .chat-box { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+    .sheet-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 1100; align-items: flex-end; }
+    .sheet { width: 100%; background: var(--surface); border-radius: 18px 18px 0 0; padding: 16px; border-top: 1px solid var(--border); }
+    .search-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none; }
+    .chat-box { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
     .msg { padding: 8px 11px; border-radius: 10px; font-size: 12px; line-height: 1.45; max-width: 88%; }
     .msg.bot { background: var(--surface-2); align-self: flex-start; }
     .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
-    .chat-input-row { display: flex; gap: 6px; }
-    .chat-input-row input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 8px; font-size: 13px; outline: none; }
-
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 900; }
-    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 700; cursor: pointer; background: none; border: none; }
-    .nav-item .nav-ic { font-size: 17px; }
-    .nav-item.active { color: var(--accent); }
-
-    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; }
-    .drawer { position: fixed; top: 0; left: -290px; width: 280px; height: 100%; background: var(--surface); border-right: 1px solid var(--border); z-index: 1001; transition: left 0.25s ease; display: flex; flex-direction: column; justify-content: space-between; }
-    .drawer.open { left: 0; }
-    .drawer-head { padding: 18px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
-    .drawer-item { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .drawer-foot { padding: 12px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 1100; align-items: center; justify-content: center; padding: 10px; }
-    .modal-bg.open { display: flex; }
-    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 420px; max-height: 92vh; overflow-y: auto; padding: 16px; }
-    .modal input, .modal select { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; }
-    .btn-primary { width: 100%; padding: 11px; margin-top: 8px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-sm { padding: 7px 12px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
-    .fp-row { display: flex; align-items: center; gap: 6px; font-size: 11px; margin: 4px 0; }
-    .fp-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; display: flex; }
-    .fp-buy { background: var(--green); }
-    .fp-sell { background: var(--red); }
-    .set-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
   </style>
 </head>
 <body>
 
-  <!-- TOP HEADER -->
-  <div class="top-header">
-    <div class="header-row">
-      <div class="h-left">
-        <button class="icon-btn" onclick="toggleDrawer()">&#9776;</button>
-        <span class="brand">QuantAI Pro</span>
+  <!-- ===== 1. HOME PAGE ===== -->
+  <div id="page-home" class="page active">
+    <div class="top-bar">
+      <div class="top-row">
+        <button class="icon-action" onclick="openProductsSheet()">&#8862;<small>Products</small></button>
+        <div class="search-pill" onclick="openSearchScreen()">&#128269; Search for Stocks, IPO, ETF...</div>
+        <button class="icon-action" onclick="openProfileScreen()">&#128100;<small>Profile</small></button>
       </div>
-      <div class="h-right">
-        <div class="live-pill"><span class="live-dot"></span> LIVE</div>
-        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn">&#127769;</button>
-        <button class="icon-btn" onclick="openModal('modal-notif')">&#128276;<span class="badge-dot" id="notif-dot"></span></button>
+      <div class="seg-tabs">
+        <button class="seg-tab active" onclick="switchHomeSeg('Stocks', this)">Stocks</button>
+        <button class="seg-tab" onclick="switchHomeSeg('F&O', this)">F&amp;O</button>
+        <button class="seg-tab" onclick="switchHomeSeg('Mutual Funds', this)">Mutual Funds</button>
+        <button class="seg-tab" onclick="switchHomeSeg('Commodity', this)">Commodity</button>
+        <button class="seg-tab" onclick="switchHomeSeg('Bonds', this)">Bonds</button>
       </div>
     </div>
-    <div class="ticker-strip" id="index-strip"></div>
-  </div>
 
-  <!-- 1. MARKET PAGE -->
-  <div id="page-market" class="page active">
-    <div class="search-wrap">
-      <input class="search-box" id="global-search" placeholder="Search Nifty, Sensex, Stocks, ETF, Gold, IPO..." oninput="onSearchInput(this.value)" onfocus="onSearchInput(this.value)" />
-      <div class="suggestions" id="search-suggestions"></div>
-    </div>
-    <div class="pill-row">
-      <button class="pill active" onclick="switchSegment('EQUITY', this)">Equity</button>
-      <button class="pill" onclick="switchSegment('FNO', this)">F&amp;O</button>
-      <button class="pill" onclick="switchSegment('COMMODITY', this)">Commodity</button>
-      <button class="pill" onclick="switchSegment('ETF', this)">ETFs</button>
-      <button class="pill" onclick="switchSegment('MF', this)">Mutual Funds</button>
-      <button class="pill" onclick="switchSegment('BOND', this)">Bonds</button>
-      <button class="pill" onclick="switchSegment('IPO', this)">IPO</button>
-      <button class="pill" onclick="switchSegment('CASH', this)">Cash</button>
-    </div>
-    <div class="section-head"><h3 id="seg-title">Equity Market</h3><span id="seg-count"></span></div>
-    <div id="segment-content"></div>
-  </div>
+    <div class="ticker-strip" id="home-ticker"></div>
 
-  <!-- 2. DEDICATED ALGO BOT / AI PAGE -->
-  <div id="page-algo" class="page">
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center; border-color:var(--accent);">
-      <div>
-        <div style="font-size:15px; font-weight:800;">QuantAI Algo Bot</div>
-        <div style="font-size:11px; color:var(--muted);" id="algo-status-sub">Status: Standby · Trailing SL Enabled</div>
+    <div class="pad">
+      <div class="banner">
+        <div><h4>QuantAI Live Bot Ready</h4><p>Scalping · Intraday · Swing signals</p></div>
+        <button class="btn-sm" onclick="openAIBotScreen()">OPEN AI</button>
       </div>
-      <button id="algo-toggle-btn" class="btn-sm" style="background:var(--green); color:#052e16;" onclick="toggleAlgoBot()">START BOT</button>
-    </div>
-    <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Algo Strategy</div><div class="kpi-val" style="font-size:14px;">EMA + RSI + Flow</div></div>
-      <div class="kpi"><div class="kpi-label">Risk / Trade</div><div class="kpi-val up" style="font-size:14px;">1.0% · TSL Auto</div></div>
-    </div>
-    <div class="section-head"><h3>Live AI Trade Signals</h3><span>Entry / TGT / SL / TSL</span></div>
-    <div id="signals-cards"></div>
-    <div class="section-head"><h3>AI Trade Assistant</h3><span>Ask Anything</span></div>
-    <div class="card">
-      <div class="chat-box" id="chat-box">
-        <div class="msg bot">Namaste! Main <strong>QuantAI Bot</strong> hoon. Kisi bhi stock, Entry/Target/SL/TSL, Option Chain, ya Indicator ke baare mein poocho!</div>
+
+      <div class="sec-head"><h3>Stocks You're Interested In</h3><span onclick="switchTab('watchlist')">View All &gt;</span></div>
+      <div class="h-scroll" id="home-interested"></div>
+
+      <div class="sec-head"><h3>Top Movers</h3><span onclick="switchTab('watchlist')">View All &gt;</span></div>
+      <div class="pill-row">
+        <button class="pill active" onclick="switchMovers('gainers', this)">Gainers</button>
+        <button class="pill" onclick="switchMovers('losers', this)">Losers</button>
       </div>
-      <div class="pill-row" style="margin-top:0;">
-        <button class="pill" onclick="askQuick('Best BUY trade?')">Best BUY?</button>
-        <button class="pill" onclick="askQuick('GOLD MCX')">Gold MCX?</button>
-        <button class="pill" onclick="askQuick('Trailing SL logic')">Trailing SL?</button>
-        <button class="pill" onclick="askQuick('NIFTY option chain')">Option Chain?</button>
+      <div class="h-scroll" id="home-movers"></div>
+
+      <div class="sec-head"><h3>Products</h3></div>
+      <div class="prod-grid">
+        <div class="prod-item" onclick="switchTab('watchlist')"><div class="prod-ic">&#128200;</div>Stocks</div>
+        <div class="prod-item" onclick="openDetail('NIFTY', true)"><div class="prod-ic">&#9889;</div>F&amp;O</div>
+        <div class="prod-item" onclick="openDetail('GOLD MCX', false)"><div class="prod-ic">&#129689;</div>Commodity</div>
+        <div class="prod-item" onclick="openDetail('NIFTYBEES', false)"><div class="prod-ic">&#128202;</div>ETF</div>
+        <div class="prod-item" onclick="openAIBotScreen()"><div class="prod-ic">&#129302;</div>AI Bot</div>
+        <div class="prod-item" onclick="switchTab('portfolio')"><div class="prod-ic">&#128176;</div>Bonds</div>
+        <div class="prod-item" onclick="openProductsSheet()"><div class="prod-ic">&#128640;</div>IPO</div>
+        <div class="prod-item" onclick="switchTab('account')"><div class="prod-ic">&#128179;</div>SIP</div>
       </div>
-      <div class="chat-input-row">
-        <input id="chat-in" placeholder="Ask about any stock or strategy..." onkeydown="if(event.key==='Enter') sendChat()" />
-        <button class="btn-sm" onclick="sendChat()">Send</button>
+
+      <div class="sec-head"><h3>Trending ETFs</h3><span onclick="switchTab('watchlist')">View All &gt;</span></div>
+      <div class="h-scroll" id="home-etfs"></div>
+
+      <div class="sec-head"><h3>Top Commodities (MCX)</h3><span onclick="switchTab('watchlist')">View All &gt;</span></div>
+      <div class="h-scroll" id="home-comm"></div>
+
+      <div class="sec-head"><h3>Open IPOs</h3></div>
+      <div class="h-scroll">
+        <div class="s-card"><div class="sym">Apex Green Energy</div><div class="l-sub">MAINBOARD</div><div class="chg up">Subscribed: 7.4x</div></div>
+        <div class="s-card"><div class="sym">FinTech Nova</div><div class="l-sub">MAINBOARD</div><div class="chg up">GMP: +14.7%</div></div>
+        <div class="s-card"><div class="sym">Bharat Rail</div><div class="l-sub">SME</div><div class="chg up">Closing Today</div></div>
       </div>
     </div>
   </div>
 
-  <!-- 3. ORDERS & POSITIONS -->
-  <div id="page-orders" class="page">
-    <div class="pill-row" style="margin-top:0;">
-      <button class="pill active" onclick="switchOrderTab('positions', this)">Positions</button>
-      <button class="pill" onclick="switchOrderTab('orders', this)">Orders</button>
-    </div>
-    <div id="orders-content"></div>
-  </div>
-
-  <!-- 4. WATCHLIST -->
+  <!-- ===== 2. WATCHLIST PAGE ===== -->
   <div id="page-watchlist" class="page">
-    <input class="search-box" placeholder="Filter watchlist..." oninput="filterWatchlist(this.value)" style="margin-bottom:8px;" />
-    <div class="stock-list" id="watchlist-rows"></div>
+    <div class="top-bar">
+      <div class="top-row">
+        <div class="search-pill" onclick="openSearchScreen()">&#128269; Search for Niftybees, ITBEES, Tata...</div>
+      </div>
+    </div>
+    <div class="ticker-strip" id="wl-ticker"></div>
+    <div class="pad">
+      <div class="pill-row">
+        <button class="pill active">mywatchlist</button>
+        <button class="pill">Options</button>
+        <button class="pill">MCX</button>
+        <button class="pill">NIFTY 50</button>
+      </div>
+      <div class="list-box" id="wl-list"></div>
+    </div>
   </div>
 
-  <!-- 5. PORTFOLIO -->
+  <!-- ===== 3. PORTFOLIO PAGE ===== -->
   <div id="page-portfolio" class="page">
-    <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Available Cash</div><div class="kpi-val up">₹1,00,000</div></div>
-      <div class="kpi"><div class="kpi-label">Used Margin</div><div class="kpi-val">₹0.00</div></div>
+    <div class="top-bar">
+      <div class="top-row" style="justify-content:space-between;">
+        <h3 style="font-size:17px;">Holdings</h3>
+        <button class="icon-action" onclick="openSearchScreen()">&#128269;</button>
+      </div>
+      <div class="seg-tabs">
+        <button class="seg-tab active">Overview</button>
+        <button class="seg-tab">Equity</button>
+        <button class="seg-tab">Mutual Funds</button>
+        <button class="seg-tab">Bonds</button>
+      </div>
     </div>
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div><div class="s-sym">DEMAT BROKER</div><div class="s-sub" id="demat-status-text">Not Connected</div></div>
-      <button class="btn-sm" onclick="openModal('modal-demat')">CONNECT</button>
+    <div class="pad">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="l-sym">EQUITY</div><div class="l-sub">Explore top equity picks</div></div>
+        <button class="btn-sm" onclick="switchTab('watchlist')">INVEST NOW</button>
+      </div>
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="l-sym">MUTUAL FUNDS</div><div class="l-sub">Start SIPs with just ₹500</div></div>
+        <button class="btn-sm">INVEST NOW</button>
+      </div>
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="l-sym">BONDS</div><div class="l-sub">Start investing in Bonds</div></div>
+        <button class="btn-sm">INVEST NOW</button>
+      </div>
+      <div class="sec-head"><h3>QuantAI Tools</h3></div>
+      <div class="prod-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="prod-item" onclick="openAIBotScreen()"><div class="prod-ic">&#129302;</div>AI Bot</div>
+        <div class="prod-item"><div class="prod-ic">&#128202;</div>P&amp;L</div>
+        <div class="prod-item"><div class="prod-ic">&#128196;</div>Charges</div>
+      </div>
     </div>
-    <div class="card" style="text-align:center; font-size:12px; color:var(--muted);">Developed by <strong style="color:var(--accent);">@growth_with_us</strong></div>
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
+  <!-- ===== 4. ORDERS PAGE ===== -->
+  <div id="page-orders" class="page">
+    <div class="top-bar">
+      <div class="top-row" style="justify-content:space-between;">
+        <div style="display:flex; gap:14px;">
+          <strong style="font-size:16px; color:var(--muted);">Orders</strong>
+          <strong style="font-size:16px; color:var(--text);">Positions</strong>
+        </div>
+        <button class="icon-action" onclick="openSearchScreen()">&#128269;</button>
+      </div>
+    </div>
+    <div class="ticker-strip" id="ord-ticker"></div>
+    <div class="pad" id="orders-body">
+      <div class="card" style="text-align:center; padding:40px 16px;">
+        <div style="font-size:32px; margin-bottom:8px;">&#128203;</div>
+        <h4>No open positions right now</h4>
+        <p class="l-sub">Place a Paper Buy/Sell from any stock page.</p>
+      </div>
+    </div>
+    <div style="position:fixed; bottom:64px; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 14px; display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+      <span>&#129689; Total P&amp;L</span>
+      <span class="up">₹0.00</span>
+    </div>
+  </div>
+
+  <!-- ===== 5. ACCOUNT PAGE ===== -->
+  <div id="page-account" class="page">
+    <div class="top-bar">
+      <div class="top-row" style="justify-content:space-between;">
+        <h3 style="font-size:17px;">Account</h3>
+        <button class="icon-action" onclick="toggleTheme()" id="theme-btn">&#127769;</button>
+      </div>
+    </div>
+    <div class="pad">
+      <div style="display:flex; gap:10px; margin-bottom:12px;">
+        <button class="btn-primary" style="background:var(--surface-2); border:1px solid var(--border);">WITHDRAW</button>
+        <button class="btn-primary">ADD FUNDS</button>
+      </div>
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;" onclick="openProfileScreen()">
+        <div><div class="l-sym" id="acc-name">Trader Account</div><div class="l-sub">QuantAI Pro · Ready for SmartAPI</div></div>
+        <span style="color:var(--muted);">&#8250;</span>
+      </div>
+      <div class="sec-head"><h3>Reports and Statement</h3></div>
+      <div class="list-box">
+        <div class="list-row"><div><div class="l-sym">Statement (Ledger)</div><div class="l-sub">Your transactions with QuantAI</div></div><span>&#8250;</span></div>
+        <div class="list-row"><div><div class="l-sym">Trades and Charges</div><div class="l-sub">All your charges in one place</div></div><span>&#8250;</span></div>
+        <div class="list-row"><div><div class="l-sym">Profit and Loss</div><div class="l-sub">P&amp;L by trade exit dates</div></div><span>&#8250;</span></div>
+        <div class="list-row" onclick="openProfileScreen()"><div><div class="l-sym">Profile &amp; Demat Connect</div><div class="l-sub">Connect Angel One SmartAPI</div></div><span>&#8250;</span></div>
+      </div>
+      <div class="card" style="text-align:center; margin-top:12px; font-size:12px; color:var(--muted);">
+        Developed by <strong style="color:var(--accent);">@growth_with_us</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING AI BOT BUTTON -->
+  <button class="ai-fab" onclick="openAIBotScreen()">&#129302; AI Bot</button>
+
+  <!-- BOTTOM NAVIGATION (Exact Video Style) -->
   <div class="bottom-nav">
-    <button class="nav-item active" id="tab-market" onclick="switchTab('market')"><span class="nav-ic">&#128200;</span><span>MARKET</span></button>
-    <button class="nav-item" id="tab-algo" onclick="switchTab('algo')"><span class="nav-ic">&#129302;</span><span>ALGO / AI</span></button>
-    <button class="nav-item" id="tab-orders" onclick="switchTab('orders')"><span class="nav-ic">&#128203;</span><span>ORDERS</span></button>
-    <button class="nav-item" id="tab-watchlist" onclick="switchTab('watchlist')"><span class="nav-ic">&#11088;</span><span>WATCHLIST</span></button>
-    <button class="nav-item" id="tab-portfolio" onclick="switchTab('portfolio')"><span class="nav-ic">&#128188;</span><span>PORTFOLIO</span></button>
+    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="ic">&#127968;</span>HOME</button>
+    <button class="nav-btn" id="nav-watchlist" onclick="switchTab('watchlist')"><span class="ic">&#128203;</span>WATCHLIST</button>
+    <button class="nav-btn" id="nav-portfolio" onclick="switchTab('portfolio')"><span class="ic">&#128188;</span>PORTFOLIO</button>
+    <button class="nav-btn" id="nav-orders" onclick="switchTab('orders')"><span class="ic">&#128196;</span>ORDERS</button>
+    <button class="nav-btn" id="nav-account" onclick="switchTab('account')"><span class="ic">&#128100;</span>ACCOUNT</button>
   </div>
 
-  <!-- SIDE DRAWER -->
-  <div class="overlay" id="overlay" onclick="toggleDrawer()"></div>
-  <div class="drawer" id="drawer">
-    <div style="overflow-y:auto;">
-      <div class="drawer-head">
-        <div style="font-size:15px; font-weight:800;" id="d-name">Guest User</div>
-        <div style="font-size:12px; color:var(--muted);" id="d-email">Not logged in</div>
-      </div>
-      <div class="drawer-item" onclick="openModal('modal-profile')">&#128100; My Profile</div>
-      <div class="drawer-item" onclick="openModal('modal-demat')">&#128279; Connect Demat Broker</div>
-      <div class="drawer-item" onclick="openModal('modal-settings')">&#9881;&#65039; Settings &amp; Theme</div>
-      <div class="drawer-item" onclick="openModal('modal-about')">&#8505;&#65039; About Us</div>
-      <div class="drawer-item" onclick="openModal('modal-contact')">&#128222; Contact &amp; Support</div>
-      <div class="drawer-item" id="d-auth" onclick="handleAuth()" style="color:var(--red); font-weight:700;">&#128274; Login</div>
+  <!-- ===== SEARCH OVERLAY ===== -->
+  <div id="search-screen" class="full-screen">
+    <div class="fs-head" style="gap:10px;">
+      <button class="fs-back" onclick="document.getElementById('search-screen').style.display='none'">&#8592;</button>
+      <input class="search-input" id="search-inp" placeholder="Search Tata, Nifty, Gold, ETF..." oninput="renderSearch(this.value)" />
     </div>
-    <div class="drawer-foot">Developed by <strong style="color:var(--accent);">@growth_with_us</strong></div>
+    <div class="pad">
+      <div class="list-box" id="search-results"></div>
+    </div>
   </div>
 
-  <!-- FULL-SCREEN SYMBOL / INDEX DETAIL PAGE -->
-  <div id="detail-screen" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:1200; flex-direction:column; overflow-y:auto;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10;">
+  <!-- ===== SYMBOL / INDEX DETAIL SCREEN ===== -->
+  <div id="detail-screen" class="full-screen">
+    <div class="fs-head">
       <div style="display:flex; align-items:center; gap:10px;">
-        <button onclick="closeDetailScreen()" style="background:none; border:none; color:var(--text); font-size:22px; cursor:pointer;">&#8592;</button>
-        <span id="ds-header-title" style="font-size:16px; font-weight:700;">Market Indices</span>
+        <button class="fs-back" onclick="document.getElementById('detail-screen').style.display='none'">&#8592;</button>
+        <strong id="ds-title">Market Indices</strong>
       </div>
-      <span class="live-pill"><span class="live-dot"></span> LIVE</span>
+      <span style="font-size:10px; color:var(--green); font-weight:700;">● LIVE</span>
     </div>
-    <div class="ticker-strip" id="ds-ticker-strip"></div>
-    <div style="padding:14px 14px 4px; display:flex; justify-content:space-between; align-items:flex-start;">
-      <div>
-        <div id="ds-sym" style="font-size:20px; font-weight:800;">NIFTY</div>
-        <div style="font-size:11px; color:var(--muted); margin-top:2px;"><span id="ds-sym-sub">NIFTY</span> <span class="tag-cat" id="ds-ex">NSE</span></div>
-      </div>
-      <div style="text-align:right;">
-        <div id="ds-price" style="font-size:20px; font-weight:800;">₹0.00</div>
-        <div id="ds-chg" style="font-size:12px; font-weight:600; margin-top:2px;">0.00%</div>
-      </div>
+    <div class="ticker-strip" id="ds-ticker"></div>
+    <div style="padding:14px 14px 4px; display:flex; justify-content:space-between;">
+      <div><h2 id="ds-sym" style="font-size:20px;">NIFTY</h2><div class="l-sub" id="ds-ex">NSE</div></div>
+      <div style="text-align:right;"><h2 id="ds-price" style="font-size:20px;">₹0.00</h2><div id="ds-chg" style="font-size:12px; font-weight:600;">0.00%</div></div>
     </div>
-    <div style="padding:8px 12px;"><canvas id="ds-line-chart" width="400" height="185" style="width:100%; height:185px; display:block;"></canvas></div>
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 12px 12px; border-bottom:1px solid var(--border); gap:6px; overflow-x:auto;">
-      <div style="display:flex; gap:6px;">
-        <button class="pill active" onclick="setDetailTF('1D', this)">1D</button>
-        <button class="pill" onclick="setDetailTF('1W', this)">1W</button>
-        <button class="pill" onclick="setDetailTF('1M', this)">1M</button>
-        <button class="pill" onclick="setDetailTF('1Y', this)">1Y</button>
-        <button class="pill" onclick="setDetailTF('5Y', this)">5Y</button>
-        <button class="pill" onclick="setDetailTF('All', this)">All</button>
-      </div>
-      <button onclick="openProChartStudio()" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">&#128202; Charts</button>
-    </div>
-    <div style="display:flex; gap:10px; padding:12px 14px;" id="ds-action-btns"></div>
-    <div style="display:flex; border-bottom:1px solid var(--border); background:var(--surface);" id="ds-tabs"></div>
-    <div id="ds-tab-body" style="padding:14px; padding-bottom:84px; flex:1;"></div>
-    <div style="position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:1210; height:56px;">
-      <button id="ds-btn-oc" onclick="openOptionChainScreen()" style="flex:1; background:none; border:none; border-right:1px solid var(--border); color:#93c5fd; font-size:12px; font-weight:800; cursor:pointer; align-items:center; justify-content:center; gap:6px;">&#128279; OPTION CHAIN</button>
-      <button onclick="openProChartStudio()" style="flex:1; background:none; border:none; color:#93c5fd; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">&#128202; CHARTS</button>
+    <div style="padding:6px 12px;"><canvas id="ds-chart" height="190" style="width:100%; height:190px; display:block;"></canvas></div>
+    <div class="pad" style="display:flex; gap:10px;" id="ds-btns"></div>
+    <div class="seg-tabs" style="padding:0 14px; border-bottom:1px solid var(--border);" id="ds-tabs"></div>
+    <div class="pad" id="ds-body" style="padding-bottom:76px;"></div>
+    <div style="position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; height:54px;">
+      <button id="ds-oc-btn" onclick="openOCScreen()" style="flex:1; background:none; border:none; border-right:1px solid var(--border); color:#93c5fd; font-weight:800; font-size:12px; cursor:pointer;">&#128279; OPTION CHAIN</button>
+      <button onclick="openChartStudio()" style="flex:1; background:none; border:none; color:#93c5fd; font-weight:800; font-size:12px; cursor:pointer;">&#128202; CHARTS</button>
     </div>
   </div>
 
-  <!-- FULL-SCREEN OPTION CHAIN -->
-  <div id="oc-screen" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:1300; flex-direction:column; overflow-y:auto;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0;">
+  <!-- ===== OPTION CHAIN SCREEN ===== -->
+  <div id="oc-screen" class="full-screen">
+    <div class="fs-head">
       <div style="display:flex; align-items:center; gap:10px;">
-        <button onclick="document.getElementById('oc-screen').style.display='none'" style="background:none; border:none; color:var(--text); font-size:22px; cursor:pointer;">&#8592;</button>
-        <span id="ocs-title" style="font-size:16px; font-weight:700;">Option Chain</span>
+        <button class="fs-back" onclick="document.getElementById('oc-screen').style.display='none'">&#8592;</button>
+        <strong id="ocs-title">Option Chain</strong>
       </div>
-      <span id="ocs-pcr" style="font-size:11px; color:var(--green); font-weight:700;">PCR: 1.08</span>
+      <span class="up" style="font-size:11px; font-weight:700;">PCR: 1.08</span>
     </div>
-    <div style="padding:10px;"><div class="card" style="padding:0; overflow-x:auto;"><table class="oc-table" id="ocs-table"></table></div></div>
+    <div class="pad"><div class="card" style="padding:0; overflow-x:auto;"><table class="oc-table" id="ocs-table"></table></div></div>
   </div>
 
-  <!-- FULL-SCREEN PRO CHART STUDIO (ALL INDICATORS + DRAWING TOOLS) -->
-  <div id="chart-studio" style="display:none; position:fixed; inset:0; background:#090d14; z-index:1400; flex-direction:column;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#111827; border-bottom:1px solid #1f2937;">
+  <!-- ===== PRO CHART STUDIO (CANDLES + DRAWING + INDICATORS) ===== -->
+  <div id="chart-studio" class="full-screen" style="background:#090d14;">
+    <div class="fs-head" style="background:#111827;">
       <div style="display:flex; align-items:center; gap:8px;">
-        <button onclick="document.getElementById('chart-studio').style.display='none'" style="background:none; border:none; color:#f9fafb; font-size:20px; cursor:pointer;">&#8592;</button>
-        <div><div id="cs-sym" style="font-size:14px; font-weight:800; color:#fff;">NIFTY</div><div id="cs-ltp" style="font-size:11px; color:#00c087;">₹0.00</div></div>
+        <button class="fs-back" onclick="document.getElementById('chart-studio').style.display='none'">&#8592;</button>
+        <div><strong id="cs-sym">NIFTY</strong><div class="up" id="cs-ltp" style="font-size:11px;">₹0.00</div></div>
       </div>
-      <div style="display:flex; gap:5px;">
-        <button class="pill active" onclick="setStudioTF('1m', this)">1m</button>
-        <button class="pill" onclick="setStudioTF('5m', this)">5m</button>
-        <button class="pill" onclick="setStudioTF('15m', this)">15m</button>
-        <button class="pill" onclick="setStudioTF('1H', this)">1H</button>
-        <button class="pill" onclick="setStudioTF('1D', this)">1D</button>
+      <div style="display:flex; gap:4px;">
+        <button class="pill active" onclick="openChartStudio()">1m</button>
+        <button class="pill" onclick="openChartStudio()">5m</button>
+        <button class="pill" onclick="openChartStudio()">15m</button>
+        <button class="pill" onclick="openChartStudio()">1D</button>
       </div>
     </div>
-    <div style="display:flex; gap:6px; padding:8px 10px; background:#0f172a; border-bottom:1px solid #1f2937; overflow-x:auto;">
-      <button class="pill active" onclick="setDrawTool('none', this)">&#128070; Cursor</button>
-      <button class="pill" onclick="setDrawTool('trend', this)">&#128208; Trendline</button>
-      <button class="pill" onclick="setDrawTool('hline', this)">&#8213; H-Line</button>
-      <button class="pill" onclick="setDrawTool('rect', this)">&#9645; Zone</button>
-      <button class="pill" onclick="undoDrawing()">&#8617; Undo</button>
-      <button class="pill" onclick="clearDrawings()" style="color:#f87171;">&#128465; Clear</button>
+    <div class="pill-row" style="padding:6px 10px; margin:0; background:#0f172a;">
+      <button class="pill active" onclick="drawTool='none'">Cursor</button>
+      <button class="pill" onclick="drawTool='trend'">Trendline</button>
+      <button class="pill" onclick="drawTool='hline'">H-Line</button>
+      <button class="pill" onclick="drawings.pop(); drawStudio();">Undo</button>
+      <button class="pill" onclick="drawings=[]; drawStudio();" style="color:var(--red);">Clear</button>
+      <button class="pill active" onclick="inds.ema=!inds.ema; this.classList.toggle('active'); drawStudio();">EMA</button>
+      <button class="pill" onclick="inds.sma=!inds.sma; this.classList.toggle('active'); drawStudio();">SMA</button>
     </div>
-    <div style="display:flex; gap:6px; padding:6px 10px; background:#0b1120; border-bottom:1px solid #1f2937; overflow-x:auto;">
-      <button class="pill active" onclick="toggleInd('ema', this)">EMA 20</button>
-      <button class="pill" onclick="toggleInd('sma', this)">SMA 50</button>
-      <button class="pill" onclick="toggleInd('bb', this)">Bollinger</button>
-      <button class="pill" onclick="toggleInd('vwap', this)">VWAP</button>
-      <button class="pill" onclick="toggleInd('rsi', this)">RSI Panel</button>
+    <div style="flex:1; position:relative; touch-action:none;"><canvas id="studio-canvas" style="width:100%; height:100%; display:block;"></canvas></div>
+  </div>
+
+  <!-- ===== AI BOT SCREEN ===== -->
+  <div id="ai-screen" class="full-screen">
+    <div class="fs-head">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="fs-back" onclick="document.getElementById('ai-screen').style.display='none'">&#8592;</button>
+        <strong>QuantAI Bot Assistant</strong>
+      </div>
     </div>
-    <div style="flex:1; position:relative; overflow:hidden; touch-action:none;">
-      <canvas id="studio-canvas" style="width:100%; height:100%; display:block;"></canvas>
+    <div class="pad">
+      <div class="card">
+        <div class="chat-box" id="chat-box">
+          <div class="msg bot">Namaste! Kisi bhi stock (jaise <strong>TATASTEEL</strong>, <strong>NIFTY</strong>, <strong>RELIANCE</strong>, <strong>GOLD MCX</strong>) ka naam likho — main turant Scalping, Intraday aur Swing signals dunga!</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input class="search-input" id="chat-in" placeholder="Ask about any stock or strategy..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <button class="btn-sm" onclick="sendChat()">Send</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- MODALS -->
-  <div class="modal-bg" id="modal-demat" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Connect Demat</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><select id="dm-broker"><option>Angel One (SmartAPI)</option><option>Zerodha (Kite)</option><option>Upstox</option><option>Dhan</option></select><input id="dm-client" placeholder="Client ID" /><input id="dm-api" placeholder="API Key" /><input id="dm-totp" type="password" placeholder="TOTP / MPIN" /><button class="btn-primary btn-green" onclick="saveDemat()">Save &amp; Connect</button><p id="dm-msg" style="color:var(--green); font-size:12px; text-align:center; margin-top:6px;"></p></div></div>
-  <div class="modal-bg" id="modal-settings" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Settings</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><div class="set-row"><span>Light / Dark Theme</span><button class="btn-sm" onclick="toggleTheme()">Switch</button></div><div class="set-row"><span>Auto Trailing SL</span><input type="checkbox" checked style="width:auto;" /></div><button class="btn-primary" onclick="closeModals()">Done</button></div></div>
-  <div class="modal-bg" id="modal-notif" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Live Alerts</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><div id="notif-list"></div></div></div>
-  <div class="modal-bg" id="modal-profile" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>My Profile</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><input id="p-name" placeholder="Full Name" /><input id="p-email" placeholder="Email" /><input id="p-phone" placeholder="Mobile" /><input id="p-pan" placeholder="PAN" /><input id="p-demat" placeholder="Demat ID" /><button class="btn-primary btn-green" onclick="saveProfile()">Save Information</button><p id="p-msg" style="color:var(--green); font-size:12px; text-align:center; margin-top:6px;"></p></div></div>
-  <div class="modal-bg" id="modal-about" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>About Us</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><p style="font-size:13px; color:var(--muted); margin-bottom:10px;">QuantAI Pro is a trading terminal & Algo AI dashboard covering Equity, F&O, Commodities, ETFs, Mutual Funds, Bonds, IPOs, and Cash.</p><p style="font-size:12px;">Developed by <strong style="color:var(--accent);">@growth_with_us</strong></p></div></div>
-  <div class="modal-bg" id="modal-contact" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Contact</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><p style="font-size:13px; margin:5px 0;"><strong>Dev:</strong> @growth_with_us</p><p style="font-size:13px; margin:5px 0;"><strong>Email:</strong> support@quantaipro.in</p></div></div>
-  <div class="modal-bg" id="modal-login" onclick="if(event.target===this) closeModals()"><div class="modal"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><h3>Login</h3><span style="cursor:pointer; font-size:20px;" onclick="closeModals()">&times;</span></div><input id="l-name" placeholder="Your Name" /><input id="l-email" placeholder="Email Address" /><button class="btn-primary" onclick="doLogin()">Login</button></div></div>
+  <!-- ===== PROFILE SCREEN ===== -->
+  <div id="profile-screen" class="full-screen">
+    <div class="fs-head">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="fs-back" onclick="document.getElementById('profile-screen').style.display='none'">&#8592;</button>
+        <strong>Profile &amp; Settings</strong>
+      </div>
+    </div>
+    <div class="pad">
+      <div class="card">
+        <h4>Connect Angel One SmartAPI</h4>
+        <input class="search-input" placeholder="Client ID" style="margin-top:8px;" />
+        <input class="search-input" placeholder="API Key" style="margin-top:6px;" />
+        <input class="search-input" type="password" placeholder="TOTP / MPIN" style="margin-top:6px;" />
+        <button class="btn-primary btn-green" style="margin-top:10px;" onclick="alert('Demo saved — connect backend SmartAPI in main.py!')">Save Connection</button>
+      </div>
+      <div class="list-box">
+        <div class="list-row" onclick="toggleTheme()"><div class="l-sym">Light / Dark Theme</div><span>Toggle</span></div>
+        <div class="list-row"><div class="l-sym">About QuantAI Pro</div><span class="l-sub">@growth_with_us</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PRODUCTS BOTTOM SHEET ===== -->
+  <div id="products-sheet" class="sheet-bg" onclick="if(event.target===this) this.style.display='none'">
+    <div class="sheet">
+      <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+        <strong>Stocks &amp; Mutual Funds</strong>
+        <button class="fs-back" style="font-size:18px;" onclick="document.getElementById('products-sheet').style.display='none'">&times;</button>
+      </div>
+      <div class="prod-grid">
+        <div class="prod-item" onclick="switchTab('watchlist'); this.closest('.sheet-bg').style.display='none';"><div class="prod-ic">&#128200;</div>Stocks</div>
+        <div class="prod-item" onclick="openDetail('NIFTY', true); this.closest('.sheet-bg').style.display='none';"><div class="prod-ic">&#9889;</div>F&amp;O</div>
+        <div class="prod-item"><div class="prod-ic">&#128176;</div>MF</div>
+        <div class="prod-item" onclick="openDetail('GOLD MCX', false); this.closest('.sheet-bg').style.display='none';"><div class="prod-ic">&#129689;</div>Commodity</div>
+        <div class="prod-item"><div class="prod-ic">&#128640;</div>IPO</div>
+        <div class="prod-item" onclick="openDetail('NIFTYBEES', false); this.closest('.sheet-bg').style.display='none';"><div class="prod-ic">&#128202;</div>ETF</div>
+        <div class="prod-item"><div class="prod-ic">&#127974;</div>Bonds</div>
+        <div class="prod-item" onclick="openAIBotScreen(); this.closest('.sheet-bg').style.display='none';"><div class="prod-ic">&#129302;</div>AI Bot</div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const indices = [
-      { sym: "NIFTY", cat: "FNO", ex: "NSE", expiry: "Expiry Tue", price: 25318.40, chg: -207.60, pct: -0.81, step: 50, sig: "SELL", rsi: 42, supertrend: "BEARISH", buyPct: 41 },
-      { sym: "SENSEX", cat: "FNO", ex: "BSE", expiry: "Expiry Today", price: 82321.44, chg: -643.89, pct: -0.78, step: 100, sig: "SELL", rsi: 41, supertrend: "BEARISH", buyPct: 40 },
-      { sym: "BANKNIFTY", cat: "FNO", ex: "NSE", expiry: "Expiry Wed", price: 63050.20, chg: 128.40, pct: 0.20, step: 100, sig: "BUY", rsi: 58, supertrend: "BULLISH", buyPct: 61 }
+      { sym: "NIFTY", ex: "NSE", exp: "Expiry Tue", price: 25269.15, pct: -1.01, step: 50 },
+      { sym: "SENSEX", ex: "BSE", exp: "Expiry Today", price: 82173.25, pct: -0.96, step: 100 },
+      { sym: "BANKEX", ex: "BSE", exp: "Expiry Thu", price: 71075.54, pct: 0.30, step: 100 },
+      { sym: "FINNIFTY", ex: "NSE", exp: "Expiry Tue", price: 28273.80, pct: -0.36, step: 50 }
     ];
-    const marketAssets = [
-      { sym: "RELIANCE", cat: "EQUITY", ex: "NSE", price: 1285.40, pct: 1.12, sig: "BUY", rsi: 62, supertrend: "BULLISH", buyPct: 68 },
-      { sym: "TCS", cat: "EQUITY", ex: "NSE", price: 4120.50, pct: 0.65, sig: "BUY", rsi: 59, supertrend: "BULLISH", buyPct: 63 },
-      { sym: "HDFCBANK", cat: "EQUITY", ex: "NSE", price: 1742.10, pct: 0.88, sig: "BUY", rsi: 60, supertrend: "BULLISH", buyPct: 65 },
-      { sym: "INFY", cat: "EQUITY", ex: "NSE", price: 1865.30, pct: -0.54, sig: "HOLD", rsi: 47, supertrend: "NEUTRAL", buyPct: 48 },
-      { sym: "SBIN", cat: "EQUITY", ex: "NSE", price: 1092.20, pct: 1.15, sig: "BUY", rsi: 66, supertrend: "BULLISH", buyPct: 72 },
-      { sym: "ITC", cat: "EQUITY", ex: "NSE", price: 298.70, pct: -1.71, sig: "SELL", rsi: 34, supertrend: "BEARISH", buyPct: 29 },
-      { sym: "ONGC", cat: "EQUITY", ex: "NSE", price: 215.27, pct: -1.20, sig: "SELL", rsi: 36, supertrend: "BEARISH", buyPct: 31 },
-      { sym: "NTPC", cat: "EQUITY", ex: "NSE", price: 314.75, pct: -1.46, sig: "HOLD", rsi: 43, supertrend: "BEARISH", buyPct: 42 },
-      { sym: "POWERGRID", cat: "EQUITY", ex: "NSE", price: 265.95, pct: 1.20, sig: "BUY", rsi: 64, supertrend: "BULLISH", buyPct: 65 },
-      { sym: "WIPRO", cat: "EQUITY", ex: "NSE", price: 181.86, pct: -1.14, sig: "SELL", rsi: 39, supertrend: "BEARISH", buyPct: 38 },
-      { sym: "INDIGO", cat: "EQUITY", ex: "NSE", price: 5485.00, pct: 1.34, sig: "BUY", rsi: 68, supertrend: "BULLISH", buyPct: 74 },
-      { sym: "GOLD MCX", cat: "COMMODITY", ex: "MCX", price: 76850.00, pct: 0.52, sig: "BUY", rsi: 61, supertrend: "BULLISH", buyPct: 64 },
-      { sym: "SILVER MCX", cat: "COMMODITY", ex: "MCX", price: 91240.00, pct: 0.94, sig: "BUY", rsi: 64, supertrend: "BULLISH", buyPct: 67 },
-      { sym: "CRUDEOIL", cat: "COMMODITY", ex: "MCX", price: 5980.00, pct: -0.82, sig: "SELL", rsi: 39, supertrend: "BEARISH", buyPct: 37 },
-      { sym: "NIFTYBEES", cat: "ETF", ex: "NSE", price: 274.80, pct: 0.45, sig: "BUY", rsi: 58, supertrend: "BULLISH", buyPct: 62 },
-      { sym: "GOLDBEES", cat: "ETF", ex: "NSE", price: 65.40, pct: 0.58, sig: "BUY", rsi: 62, supertrend: "BULLISH", buyPct: 66 },
-      { sym: "BANKBEES", cat: "ETF", ex: "NSE", price: 538.90, pct: 0.22, sig: "HOLD", rsi: 52, supertrend: "NEUTRAL", buyPct: 53 },
-      { sym: "NIFTY FUT", cat: "FNO", ex: "NFO", price: 25395.00, pct: -0.75, sig: "SELL", rsi: 41, supertrend: "BEARISH", buyPct: 40 },
-      { sym: "BANKNIFTY FUT", cat: "FNO", ex: "NFO", price: 63180.00, pct: 0.28, sig: "BUY", rsi: 57, supertrend: "BULLISH", buyPct: 59 }
+    const stocks = [
+      { sym: "TATASTEEL", cat: "Stock", ex: "NSE", price: 158.50, pct: -0.53 },
+      { sym: "TCS", cat: "Stock", ex: "NSE", price: 2466.00, pct: -1.36 },
+      { sym: "TATAPOWER", cat: "Stock", ex: "NSE", price: 314.90, pct: -1.25 },
+      { sym: "TATACONSUM", cat: "Stock", ex: "NSE", price: 1131.40, pct: -2.44 },
+      { sym: "RELIANCE", cat: "Stock", ex: "NSE", price: 1224.80, pct: -0.83 },
+      { sym: "NTPC", cat: "Stock", ex: "NSE", price: 314.40, pct: -1.57 },
+      { sym: "IOC", cat: "Stock", ex: "NSE", price: 146.35, pct: 0.14 },
+      { sym: "ONGC", cat: "Stock", ex: "NSE", price: 214.76, pct: -1.44 },
+      { sym: "POWERGRID", cat: "Stock", ex: "NSE", price: 266.10, pct: -0.78 },
+      { sym: "ITC", cat: "Stock", ex: "NSE", price: 315.40, pct: -2.19 },
+      { sym: "WIPRO", cat: "Stock", ex: "NSE", price: 181.76, pct: -2.83 },
+      { sym: "SBIN", cat: "Stock", ex: "NSE", price: 1090.40, pct: -0.13 },
+      { sym: "INFY", cat: "Stock", ex: "NSE", price: 1084.40, pct: -1.95 },
+      { sym: "HDFCBANK", cat: "Stock", ex: "NSE", price: 861.15, pct: -0.45 },
+      { sym: "LT", cat: "Stock", ex: "NSE", price: 4225.30, pct: -1.40 },
+      { sym: "MARUTI", cat: "Stock", ex: "NSE", price: 13219.00, pct: -1.72 },
+      { sym: "MUTHOOTFIN", cat: "Stock", ex: "NSE", price: 2498.10, pct: 1.98 },
+      { sym: "ADANIENSOL", cat: "Stock", ex: "NSE", price: 1250.50, pct: 1.63 },
+      { sym: "NIFTYBEES", cat: "ETF", ex: "NSE", price: 274.80, pct: 0.45 },
+      { sym: "TATAGOLD", cat: "ETF", ex: "NSE", price: 12.14, pct: 1.34 },
+      { sym: "TATSILV", cat: "ETF", ex: "NSE", price: 14.41, pct: 2.64 },
+      { sym: "GOLD MCX", cat: "Commodity", ex: "MCX", price: 150404.00, pct: 1.85 },
+      { sym: "CRUDEOIL", cat: "Commodity", ex: "MCX", price: 7537.00, pct: -0.42 }
     ];
-    const OPTION_SYMBOLS = new Set(["NIFTY","SENSEX","BANKNIFTY","RELIANCE","TCS","HDFCBANK","INFY","SBIN","ITC","ONGC","NTPC","POWERGRID","WIPRO","INDIGO","NIFTY FUT","BANKNIFTY FUT"]);
-    const ETF_MAP = {
-      "NIFTY": [{ sym: "NIFTYBEES", desc: "Nippon India ETF Nifty 50", price: 274.80, pct: 0.45 }],
-      "BANKNIFTY": [{ sym: "BANKBEES", desc: "Nippon India ETF Bank", price: 538.90, pct: 0.22 }],
-      "GOLD MCX": [{ sym: "GOLDBEES", desc: "Nippon India ETF Gold", price: 65.40, pct: 0.58 }]
-    };
 
-    let activeSeg = "EQUITY", orderTab = "positions", searchTerm = "", paperOrders = [], algoRunning = false;
-    let dsAsset = null, dsActiveTab = "fno", studioTF = "1m", drawTool = "none", drawings = [], activeDraw = null;
-    let inds = { ema: true, sma: false, bb: false, vwap: false, rsi: false }, studioCandles = [];
-    let notifications = ["BUY Signal: SBIN @ ₹1,092 | TGT ₹1,122 | SL ₹1,076", "GOLD MCX Breakout above ₹76,800"];
-
+    let dsAsset = null, dsTab = "fno", moverMode = "gainers", orders = [];
+    let drawTool = "none", drawings = [], activeDraw = null, inds = { ema: true, sma: false }, candles = [];
     const fmt = n => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const calcLevels = s => s.sig === "BUY"
-      ? { entry: s.price, tgt: s.price * 1.028, sl: s.price * 0.986, tsl: s.price * 0.992 }
-      : s.sig === "SELL"
-      ? { entry: s.price, tgt: s.price * 0.972, sl: s.price * 1.014, tsl: s.price * 1.008 }
-      : { entry: s.price, tgt: s.price * 1.015, sl: s.price * 0.985, tsl: s.price * 0.99 };
+
+    function tickerHtml() {
+      return indices.map(i => {
+        const c = i.pct >= 0 ? "up" : "down", s = i.pct >= 0 ? "+" : "";
+        return `<div class="idx-card" onclick="openDetail('${i.sym}', true)">
+          <div class="idx-top"><span>${i.sym}</span><span class="exp-badge">${i.exp}</span></div>
+          <div class="idx-val ${c}">${fmt(i.price)}<span class="idx-chg">${s}${i.pct.toFixed(2)}%</span></div>
+        </div>`;
+      }).join("");
+    }
+    function cardHtml(s) {
+      const c = s.pct >= 0 ? "up" : "down", sn = s.pct >= 0 ? "+" : "";
+      return `<div class="s-card" onclick="openDetail('${s.sym}', false)">
+        <div class="sym">${s.sym}</div>
+        <div class="ltp ${c}">₹${fmt(s.price)}</div>
+        <div class="chg ${c}">${sn}${s.pct.toFixed(2)}%</div>
+      </div>`;
+    }
+    function rowHtml(s) {
+      const c = s.pct >= 0 ? "up" : "down", sn = s.pct >= 0 ? "+" : "";
+      return `<div class="list-row" onclick="openDetail('${s.sym}', false)">
+        <div><div class="l-sym">${s.sym}</div><div class="l-sub">${s.ex} · ${s.cat}</div></div>
+        <div><div class="l-ltp ${c}">₹${fmt(s.price)}</div><div class="l-chg ${c}">${sn}${s.pct.toFixed(2)}%</div></div>
+      </div>`;
+    }
 
     function renderAll() {
-      document.getElementById("index-strip").innerHTML = indices.map(i => {
-        const cls = i.pct >= 0 ? "up" : "down", sign = i.pct >= 0 ? "+" : "";
-        return `<div class="idx-card" onclick="openDetail('${i.sym}', true)">
-          <div class="idx-top"><span>${i.sym}</span><span class="exp-tag">${i.expiry}</span></div>
-          <div class="idx-val ${cls}">${fmt(i.price)}<span class="idx-chg">${sign}${i.pct.toFixed(2)}%</span></div>
-        </div>`;
-      }).join("");
-      renderSegment(); renderWatchlist(); renderSignals(); renderOrders();
-      document.getElementById("notif-list").innerHTML = notifications.map(n => `<div class="card" style="font-size:12px; margin-bottom:6px;">${n}</div>`).join("");
+      const th = tickerHtml();
+      document.getElementById("home-ticker").innerHTML = th;
+      document.getElementById("wl-ticker").innerHTML = th;
+      document.getElementById("ord-ticker").innerHTML = th;
+      document.getElementById("ds-ticker").innerHTML = th;
+
+      document.getElementById("home-interested").innerHTML = stocks.slice(0, 6).map(cardHtml).join("");
+      const mv = [...stocks].sort((a,b) => moverMode === "gainers" ? b.pct - a.pct : a.pct - b.pct);
+      document.getElementById("home-movers").innerHTML = mv.slice(0, 6).map(cardHtml).join("");
+      document.getElementById("home-etfs").innerHTML = stocks.filter(x => x.cat === "ETF").map(cardHtml).join("");
+      document.getElementById("home-comm").innerHTML = stocks.filter(x => x.cat === "Commodity").map(cardHtml).join("");
+      document.getElementById("wl-list").innerHTML = stocks.map(rowHtml).join("");
+      renderOrders();
     }
 
-    function renderSegment() {
-      const box = document.getElementById("segment-content"), title = document.getElementById("seg-title"), cnt = document.getElementById("seg-count");
-      if (activeSeg === "MF") {
-        title.innerText = "Mutual Funds"; cnt.innerText = "3 Funds";
-        box.innerHTML = `<div class="stock-list">
-          <div class="stock-row"><div><div class="s-sym">Parag Parikh Flexi Cap</div><div class="s-sub">Min SIP ₹500</div></div><div><div class="s-ltp">NAV ₹84.12</div><div class="s-chg up">+24.6%</div></div></div>
-          <div class="stock-row"><div><div class="s-sym">Nippon Small Cap</div><div class="s-sub">Min SIP ₹100</div></div><div><div class="s-ltp">NAV ₹178.40</div><div class="s-chg up">+31.2%</div></div></div>
-          <div class="stock-row"><div><div class="s-sym">UTI Nifty 50 Index</div><div class="s-sub">Min SIP ₹500</div></div><div><div class="s-ltp">NAV ₹162.85</div><div class="s-chg up">+18.4%</div></div></div>
-        </div>`;
-      } else if (activeSeg === "BOND") {
-        title.innerText = "Bonds & G-Sec"; cnt.innerText = "2 Active";
-        box.innerHTML = `<div class="stock-list">
-          <div class="stock-row"><div><div class="s-sym">7.18% GS 2033 Govt Bond</div><div class="s-sub">Sovereign</div></div><div class="s-ltp up">7.02% YTM</div></div>
-          <div class="stock-row"><div><div class="s-sym">Sovereign Gold Bond</div><div class="s-sub">Govt of India</div></div><div class="s-ltp up">2.5% + Gold</div></div>
-        </div>`;
-      } else if (activeSeg === "IPO") {
-        title.innerText = "IPOs"; cnt.innerText = "2 Active";
-        box.innerHTML = `<div class="card" style="display:flex; justify-content:space-between;"><div><div class="s-sym">Apex Green Energy <span class="sig-badge sig-buy">OPEN</span></div><div class="s-sub">₹310–₹326 · Lot 46</div></div><div class="up" style="font-size:12px; font-weight:700;">GMP +14%</div></div>`;
-      } else if (activeSeg === "CASH") {
-        title.innerText = "Cash & Margin"; cnt.innerText = "Live";
-        box.innerHTML = `<div class="kpi-grid"><div class="kpi"><div class="kpi-label">Available Cash</div><div class="kpi-val up">₹1,00,000</div></div><div class="kpi"><div class="kpi-label">Used Margin</div><div class="kpi-val">₹0.00</div></div></div>`;
-      } else {
-        const list = marketAssets.filter(a => a.cat === activeSeg);
-        title.innerText = `${activeSeg} Market`; cnt.innerText = list.length + " Live";
-        box.innerHTML = `<div class="stock-list">` + list.map(s => {
-          const cls = s.pct >= 0 ? "up" : "down", sign = s.pct >= 0 ? "+" : "";
-          return `<div class="stock-row" onclick="openDetail('${s.sym}', false)">
-            <div><div class="s-sym">${s.sym} <span class="tag-cat">${s.ex}</span></div><div class="s-sub">RSI ${s.rsi} · ${s.supertrend} · ${s.sig}</div></div>
-            <div><div class="s-ltp ${cls}">₹${fmt(s.price)}</div><div class="s-chg ${cls}">${sign}${s.pct.toFixed(2)}%</div></div>
-          </div>`;
-        }).join("") + `</div>`;
-      }
-    }
-
-    function renderWatchlist() {
-      const fl = marketAssets.filter(s => s.sym.toLowerCase().includes(searchTerm));
-      document.getElementById("watchlist-rows").innerHTML = fl.map(s => {
-        const cls = s.pct >= 0 ? "up" : "down", sign = s.pct >= 0 ? "+" : "";
-        return `<div class="stock-row" onclick="openDetail('${s.sym}', false)">
-          <div><div class="s-sym">${s.sym} <span class="tag-cat">${s.cat}</span></div><div class="s-sub">${s.ex} · RSI ${s.rsi}</div></div>
-          <div><div class="s-ltp ${cls}">₹${fmt(s.price)}</div><div class="s-chg ${cls}">${sign}${s.pct.toFixed(2)}%</div></div>
-        </div>`;
-      }).join("");
-    }
-
-    function renderSignals() {
-      const picks = marketAssets.filter(s => s.sig !== "HOLD").slice(0, 6);
-      document.getElementById("signals-cards").innerHTML = picks.map(s => {
-        const lv = calcLevels(s), bCls = s.sig === "BUY" ? "sig-buy" : "sig-sell";
-        return `<div class="card" onclick="openDetail('${s.sym}', false)" style="cursor:pointer;">
-          <div style="display:flex; justify-content:space-between;"><div><strong>${s.sym}</strong> <span class="tag-cat">${s.cat}</span></div><span class="sig-badge ${bCls}">${s.sig}</span></div>
-          <div class="trade-grid">
-            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(lv.entry)}</div></div>
-            <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(lv.tgt)}</div></div>
-            <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(lv.sl)}</div></div>
-            <div class="t-box"><div class="t-lbl">TRAIL SL</div><div class="t-val" style="color:var(--gold);">₹${fmt(lv.tsl)}</div></div>
-          </div>
-        </div>`;
-      }).join("");
-    }
-
-    function toggleAlgoBot() {
-      algoRunning = !algoRunning;
-      const btn = document.getElementById("algo-toggle-btn"), sub = document.getElementById("algo-status-sub");
-      btn.innerText = algoRunning ? "STOP BOT" : "START BOT";
-      btn.style.background = algoRunning ? "var(--red)" : "var(--green)";
-      btn.style.color = algoRunning ? "#fff" : "#052e16";
-      sub.innerText = algoRunning ? "Status: RUNNING · Scanning signals..." : "Status: Standby · Trailing SL Enabled";
-    }
-
-    function openDetail(sym, isIndex) {
-      dsAsset = isIndex ? indices.find(i => i.sym === sym) : marketAssets.find(a => a.sym === sym);
+    function openDetail(sym, isIdx) {
+      dsAsset = isIdx ? indices.find(i => i.sym === sym) : stocks.find(s => s.sym === sym);
       if (!dsAsset) return;
-      const hasOC = OPTION_SYMBOLS.has(dsAsset.sym), hasETF = !!ETF_MAP[dsAsset.sym];
-      document.getElementById("ds-header-title").innerText = isIndex ? "Market Indices" : dsAsset.cat + " Details";
+      document.getElementById("ds-title").innerText = isIdx ? "Market Indices" : dsAsset.cat;
       document.getElementById("ds-sym").innerText = dsAsset.sym;
-      document.getElementById("ds-sym-sub").innerText = dsAsset.sym;
-      document.getElementById("ds-ex").innerText = dsAsset.ex || "NSE";
-      const cls = dsAsset.pct >= 0 ? "up" : "down", sign = dsAsset.pct >= 0 ? "+" : "";
-      document.getElementById("ds-price").className = cls; document.getElementById("ds-price").innerText = "₹" + fmt(dsAsset.price);
-      document.getElementById("ds-chg").className = cls; document.getElementById("ds-chg").innerText = `${sign}${dsAsset.pct.toFixed(2)}%`;
-      document.getElementById("ds-ticker-strip").innerHTML = indices.map(i => `<div class="idx-card" onclick="openDetail('${i.sym}', true)"><div class="idx-top"><span>${i.sym}</span><span class="exp-tag">${i.expiry}</span></div><div class="idx-val ${i.pct>=0?'up':'down'}">${fmt(i.price)}<span class="idx-chg">${i.pct.toFixed(2)}%</span></div></div>`).join("");
-      document.getElementById("ds-action-btns").innerHTML = (isIndex || dsAsset.cat === "FNO")
-        ? `<button class="btn-primary btn-green" style="margin:0;" onclick="dsQuickOrder('BUY CALL')">&#8593; BUY CALL</button><button class="btn-primary btn-red" style="margin:0;" onclick="dsQuickOrder('BUY PUT')">&#8595; BUY PUT</button>`
-        : `<button class="btn-primary btn-green" style="margin:0;" onclick="dsQuickOrder('BUY')">&#8593; BUY</button><button class="btn-primary btn-red" style="margin:0;" onclick="dsQuickOrder('SELL')">&#8595; SELL</button>`;
-      const tabs = [{ id: "stock", label: "Stock" }];
-      if (hasOC) tabs.push({ id: "fno", label: "F&O" });
-      if (hasETF) tabs.push({ id: "etf", label: "ETF" });
-      dsActiveTab = hasOC ? "fno" : "stock";
-      document.getElementById("ds-tabs").innerHTML = tabs.map(t => `<button onclick="switchDetailTab('${t.id}')" id="dstab-${t.id}" style="flex:1; padding:12px 6px; background:none; border:none; border-bottom:3px solid ${t.id===dsActiveTab?'var(--accent)':'transparent'}; color:${t.id===dsActiveTab?'var(--text)':'var(--muted)'}; font-weight:700; font-size:13px; cursor:pointer;">${t.label}</button>`).join("");
-      document.getElementById("ds-btn-oc").style.display = hasOC ? "flex" : "none";
+      document.getElementById("ds-ex").innerText = dsAsset.ex;
+      const c = dsAsset.pct >= 0 ? "up" : "down", sn = dsAsset.pct >= 0 ? "+" : "";
+      document.getElementById("ds-price").className = c; document.getElementById("ds-price").innerText = "₹" + fmt(dsAsset.price);
+      document.getElementById("ds-chg").className = c; document.getElementById("ds-chg").innerText = `${sn}${dsAsset.pct.toFixed(2)}%`;
+
+      document.getElementById("ds-btns").innerHTML = isIdx
+        ? `<button class="btn-primary btn-green" onclick="placeOrder('BUY CALL')">↑ BUY CALL</button><button class="btn-primary btn-red" onclick="placeOrder('BUY PUT')">↓ BUY PUT</button>`
+        : `<button class="btn-primary btn-green" onclick="placeOrder('BUY')">↑ BUY</button><button class="btn-primary btn-red" onclick="placeOrder('SELL')">↓ SELL</button>`;
+
+      dsTab = isIdx ? "fno" : "stock";
+      document.getElementById("ds-tabs").innerHTML = `
+        <button class="seg-tab ${dsTab==='stock'?'active':''}" onclick="dsTab='stock'; renderDetailBody();">Stock &amp; AI</button>
+        <button class="seg-tab ${dsTab==='fno'?'active':''}" onclick="dsTab='fno'; renderDetailBody();">F&amp;O</button>`;
       document.getElementById("detail-screen").style.display = "flex";
-      renderDetailTabBody(); drawDetailLineChart(dsAsset.price, dsAsset.pct >= 0);
+      renderDetailBody();
+      drawLineChart(dsAsset.price, dsAsset.pct >= 0);
     }
 
-    function closeDetailScreen() { document.getElementById("detail-screen").style.display = "none"; }
-    function switchDetailTab(id) {
-      dsActiveTab = id;
-      document.querySelectorAll("#ds-tabs button").forEach(b => { const a = b.id === "dstab-" + id; b.style.borderBottomColor = a ? "var(--accent)" : "transparent"; b.style.color = a ? "var(--text)" : "var(--muted)"; });
-      renderDetailTabBody();
-    }
-    function setDetailTF(tf, btn) { btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); btn.classList.add("active"); if (dsAsset) drawDetailLineChart(dsAsset.price, dsAsset.pct >= 0); }
-
-    function renderDetailTabBody() {
-      const body = document.getElementById("ds-tab-body"), s = dsAsset;
-      if (dsActiveTab === "fno") {
+    function renderDetailBody() {
+      const s = dsAsset, isBull = s.pct >= 0;
+      const body = document.getElementById("ds-body");
+      if (dsTab === "fno") {
         const step = s.step || 20, atm = Math.round(s.price / step) * step;
-        body.innerHTML = `<div style="font-size:14px; font-weight:700; margin-bottom:10px;">Most Popular Options</div><div class="stock-list">
-          <div class="stock-row" onclick="openOptionChainScreen()"><div><div class="s-sym">${s.sym} ${atm} PE</div><div class="s-sub">29-Dec-26</div></div><div><div class="s-ltp up">₹${(s.price*0.0045).toFixed(2)}</div><div class="s-chg up">+56.11%</div></div></div>
-          <div class="stock-row" onclick="openOptionChainScreen()"><div><div class="s-sym">${s.sym} ${atm} CE</div><div class="s-sub">29-Dec-26</div></div><div><div class="s-ltp down">₹${(s.price*0.0062).toFixed(2)}</div><div class="s-chg down">-39.98%</div></div></div>
+        body.innerHTML = `<div class="list-box">
+          <div class="list-row" onclick="openOCScreen()"><div><div class="l-sym">${s.sym} ${atm} CE</div><div class="l-sub">Expiry Tue</div></div><div class="l-ltp up">₹${(s.price*0.005).toFixed(2)}</div></div>
+          <div class="list-row" onclick="openOCScreen()"><div><div class="l-sym">${s.sym} ${atm} PE</div><div class="l-sub">Expiry Tue</div></div><div class="l-ltp down">₹${(s.price*0.004).toFixed(2)}</div></div>
         </div>`;
-      } else if (dsActiveTab === "etf") {
-        body.innerHTML = `<div class="stock-list">` + (ETF_MAP[s.sym] || []).map(e => `<div class="stock-row" onclick="openDetail('${e.sym}', false)"><div><div class="s-sym">${e.sym}</div><div class="s-sub">${e.desc}</div></div><div class="s-ltp up">₹${fmt(e.price)}</div></div>`).join("") + `</div>`;
       } else {
-        const lv = calcLevels(s);
-        let depthRows = "";
-        for (let r = 1; r <= 5; r++) {
-          const bidP = (s.price - r * 0.5).toFixed(2), askP = (s.price + r * 0.5).toFixed(2);
-          depthRows += `<tr><td class="up">${(120 + r*35)}</td><td class="up">${bidP}</td><td class="down">${askP}</td><td class="down">${(110 + r*40)}</td></tr>`;
-        }
-        body.innerHTML = `
+        const sig = isBull ? "BUY CALL / LONG" : "BUY PUT / SHORT";
+        body.innerHTML = `<div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>&#129302; AI Bot — ${s.sym}</strong>
+            <span class="sig-badge ${isBull?'sig-buy':'sig-sell'}">${sig}</span>
+          </div>
           <div class="trade-grid">
-            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(lv.entry)}</div></div>
-            <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(lv.tgt)}</div></div>
-            <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(lv.sl)}</div></div>
-            <div class="t-box"><div class="t-lbl">TRAIL SL</div><div class="t-val" style="color:var(--gold);">₹${fmt(lv.tsl)}</div></div>
+            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${fmt(s.price)}</div></div>
+            <div class="t-box"><div class="t-lbl">TARGET</div><div class="t-val up">₹${fmt(s.price*(isBull?1.02:0.98))}</div></div>
+            <div class="t-box"><div class="t-lbl">SL</div><div class="t-val down">₹${fmt(s.price*(isBull?0.99:1.01))}</div></div>
+            <div class="t-box"><div class="t-lbl">TSL</div><div class="t-val" style="color:var(--gold);">Auto</div></div>
           </div>
-          <div class="card" style="margin-top:12px;">
-            <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Buy / Sell Footprint</div>
-            <div class="fp-row"><span class="up">Buy ${s.buyPct}%</span><div class="fp-bar"><div class="fp-buy" style="width:${s.buyPct}%"></div><div class="fp-sell" style="width:${100-s.buyPct}%"></div></div><span class="down">Sell ${100-s.buyPct}%</span></div>
-          </div>
-          <div class="card" style="padding:0; overflow:hidden;">
-            <table class="depth-table">
-              <tr><th>Bid Qty</th><th>Bid Price</th><th>Ask Price</th><th>Ask Qty</th></tr>
-              ${depthRows}
-            </table>
-          </div>`;
+        </div>`;
       }
     }
 
-    function drawDetailLineChart(base, isUp) {
-      const c = document.getElementById("ds-line-chart"); if (!c) return;
-      const ctx = c.getContext("2d"), W = c.width, H = c.height; ctx.clearRect(0, 0, W, H);
-      const pts = []; let p = base * (isUp ? 0.992 : 1.008);
-      for (let i = 0; i < 48; i++) { p += (Math.random() - (isUp ? 0.46 : 0.54)) * (base * 0.0025); pts.push(p); }
-      pts[47] = base;
-      const max = Math.max(...pts), min = Math.min(...pts), rng = max - min || 1, color = isUp ? "#00c087" : "#f25c5c";
-      ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
-      pts.forEach((v, i) => { const x = (i / 47) * (W - 16) + 4, y = 14 + ((max - v) / rng) * (H - 28); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    function drawLineChart(base, isUp) {
+      const c = document.getElementById("ds-chart");
+      const dpr = window.devicePixelRatio || 1;
+      const W = c.parentElement.clientWidth - 24 || 360, H = 190;
+      c.width = W * dpr; c.height = H * dpr;
+      const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0,0,W,H);
+      const pts = []; let p = base * (isUp ? 0.994 : 1.006);
+      for (let i = 0; i < 50; i++) { p += (Math.random() - (isUp ? 0.46 : 0.54)) * (base * 0.002); pts.push(p); }
+      pts[49] = base;
+      const max = Math.max(...pts), min = Math.min(...pts), rng = max - min || 1;
+      const col = isUp ? "#00c087" : "#f25c5c";
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+      pts.forEach((v, i) => { const x = 4 + (i/49)*(W-12), y = 14 + ((max-v)/rng)*(H-28); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
       ctx.stroke();
     }
 
-    function dsQuickOrder(side) {
-      if (!dsAsset) return;
-      paperOrders.unshift({ sym: dsAsset.sym, side, price: dsAsset.price, tsl: dsAsset.price * 0.99 });
-      closeDetailScreen(); switchTab("orders"); renderOrders();
-    }
-
-    function openOptionChainScreen() {
-      if (!dsAsset) return;
-      document.getElementById("ocs-title").innerText = dsAsset.sym + " Option Chain";
-      const step = dsAsset.step || 20, atm = Math.round(dsAsset.price / step) * step;
-      let rows = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
-      for (let k = -5; k <= 5; k++) {
-        const strike = atm + k * step, diff = dsAsset.price - strike;
-        rows += `<tr class="${k===0?'atm-row':''}"><td>${(14+Math.abs(k)*4).toFixed(1)}L</td><td class="up">₹${Math.max(5,(diff>0?diff:0)+115-Math.abs(k)*14).toFixed(1)}</td><td class="strike-col">${strike}</td><td class="down">₹${Math.max(5,(diff<0?-diff:0)+110-Math.abs(k)*14).toFixed(1)}</td><td>${(16+Math.abs(k)*3.8).toFixed(1)}L</td></tr>`;
+    function openOCScreen() {
+      const s = dsAsset, step = s.step || 20, atm = Math.round(s.price/step)*step;
+      document.getElementById("ocs-title").innerText = s.sym + " Option Chain";
+      let h = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
+      for (let k = -4; k <= 4; k++) {
+        const st = atm + k*step;
+        h += `<tr class="${k===0?'atm-row':''}"><td>${(15+Math.abs(k)*3).toFixed(1)}L</td><td class="up">₹${Math.max(5,110-k*16).toFixed(1)}</td><td class="strike-col">${st}</td><td class="down">₹${Math.max(5,110+k*16).toFixed(1)}</td><td>${(16+Math.abs(k)*3).toFixed(1)}L</td></tr>`;
       }
-      document.getElementById("ocs-table").innerHTML = rows;
+      document.getElementById("ocs-table").innerHTML = h;
       document.getElementById("oc-screen").style.display = "flex";
     }
 
-    function openProChartStudio() {
-      if (!dsAsset) return;
-      document.getElementById("cs-sym").innerText = dsAsset.sym;
-      document.getElementById("cs-ltp").innerText = "₹" + fmt(dsAsset.price);
+    function openChartStudio() {
+      const s = dsAsset;
+      document.getElementById("cs-sym").innerText = s.sym;
+      document.getElementById("cs-ltp").innerText = "₹" + fmt(s.price);
       document.getElementById("chart-studio").style.display = "flex";
-      const base = dsAsset.price; studioCandles = []; let p = base * 0.99;
-      for (let i = 0; i < 42; i++) { const o = p, cl = o + (Math.random() - 0.48) * base * 0.004; studioCandles.push({ open: o, high: Math.max(o,cl)+base*0.001, low: Math.min(o,cl)-base*0.001, close: cl }); p = cl; }
-      studioCandles[studioCandles.length - 1].close = base;
-      const c = document.getElementById("studio-canvas"); c.width = c.parentElement.clientWidth || 380; c.height = c.parentElement.clientHeight || 420; drawStudio();
+      candles = []; let p = s.price * 0.99;
+      for (let i = 0; i < 38; i++) { const o = p, cl = o + (Math.random()-0.48)*s.price*0.004; candles.push({o, h:Math.max(o,cl)+s.price*0.001, l:Math.min(o,cl)-s.price*0.001, c:cl}); p=cl; }
+      const cv = document.getElementById("studio-canvas");
+      cv.width = cv.parentElement.clientWidth || 360; cv.height = cv.parentElement.clientHeight || 420;
+      drawStudio();
     }
-    function setStudioTF(tf, btn) { btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); btn.classList.add("active"); openProChartStudio(); }
-    function setDrawTool(t, btn) { drawTool = t; btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); btn.classList.add("active"); }
-    function toggleInd(n, btn) { inds[n] = !inds[n]; btn.classList.toggle("active", inds[n]); drawStudio(); }
-    function undoDrawing() { drawings.pop(); drawStudio(); }
-    function clearDrawings() { drawings = []; drawStudio(); }
-
     function drawStudio() {
-      const c = document.getElementById("studio-canvas"); if (!c || !studioCandles.length) return;
-      const ctx = c.getContext("2d"), W = c.width, H = c.height; ctx.clearRect(0, 0, W, H);
-      const rsiH = inds.rsi ? 90 : 0, padT = 18, padR = 58, chartH = H - padT - 20 - rsiH;
-      const maxP = Math.max(...studioCandles.map(x => x.high)), minP = Math.min(...studioCandles.map(x => x.low)), rng = maxP - minP || 1;
-      const yOf = v => padT + ((maxP - v) / rng) * chartH;
-      const stepX = (W - padR - 8) / studioCandles.length, cw = Math.max(3, stepX * 0.6);
-
-      // Grid
-      ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.fillStyle = "#94a3b8"; ctx.font = "10px sans-serif";
-      for (let g = 0; g <= 4; g++) {
-        const y = padT + (chartH / 4) * g;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
-        ctx.fillText((maxP - (rng / 4) * g).toFixed(0), W - padR + 4, y + 3);
-      }
-
-      // Candles
-      studioCandles.forEach((d, i) => {
-        const x = 6 + i * stepX, up = d.close >= d.open;
+      const cv = document.getElementById("studio-canvas"), ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height; ctx.clearRect(0,0,W,H);
+      const max = Math.max(...candles.map(x=>x.h)), min = Math.min(...candles.map(x=>x.l)), rng = max - min || 1;
+      const yOf = v => 20 + ((max-v)/rng)*(H-50), sx = (W-20)/candles.length, cw = Math.max(3, sx*0.6);
+      candles.forEach((d,i)=>{
+        const x = 10 + i*sx, up = d.c >= d.o;
         ctx.strokeStyle = ctx.fillStyle = up ? "#00c087" : "#f25c5c";
-        ctx.beginPath(); ctx.moveTo(x + cw/2, yOf(d.high)); ctx.lineTo(x + cw/2, yOf(d.low)); ctx.stroke();
-        ctx.fillRect(x, yOf(Math.max(d.open, d.close)), cw, Math.max(2, Math.abs(yOf(d.open) - yOf(d.close))));
+        ctx.beginPath(); ctx.moveTo(x+cw/2, yOf(d.h)); ctx.lineTo(x+cw/2, yOf(d.l)); ctx.stroke();
+        ctx.fillRect(x, yOf(Math.max(d.o,d.c)), cw, Math.max(2, Math.abs(yOf(d.o)-yOf(d.c))));
       });
-
-      const plot = (vals, color, lw=1.6) => {
-        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
-        vals.forEach((v, i) => { const x = 6 + i*stepX + cw/2; if (i === 0) ctx.moveTo(x, yOf(v)); else ctx.lineTo(x, yOf(v)); });
-        ctx.stroke();
-      };
-
-      // Indicators
-      if (inds.ema) { let e = studioCandles[0].close; plot(studioCandles.map(d => (e = d.close * 0.2 + e * 0.8)), "#3b82f6", 1.8); }
+      if (inds.ema) {
+        let e = candles[0].c; ctx.strokeStyle = "#3f7de8"; ctx.lineWidth = 1.6; ctx.beginPath();
+        candles.forEach((d,i)=>{ e = d.c*0.2 + e*0.8; i ? ctx.lineTo(10+i*sx+cw/2, yOf(e)) : ctx.moveTo(10+i*sx+cw/2, yOf(e)); }); ctx.stroke();
+      }
       if (inds.sma) {
-        plot(studioCandles.map((_, i) => {
-          const sl = studioCandles.slice(Math.max(0, i-9), i+1);
-          return sl.reduce((a,b) => a + b.close, 0) / sl.length;
-        }), "#f59e0b", 1.6);
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5; ctx.beginPath();
+        candles.forEach((d,i)=>{ const sl = candles.slice(Math.max(0,i-5),i+1); const avg = sl.reduce((a,b)=>a+b.c,0)/sl.length; i ? ctx.lineTo(10+i*sx+cw/2, yOf(avg)) : ctx.moveTo(10+i*sx+cw/2, yOf(avg)); }); ctx.stroke();
       }
-      if (inds.vwap) {
-        let cum = 0;
-        plot(studioCandles.map((d, i) => { cum += (d.high + d.low + d.close)/3; return cum / (i+1); }), "#a855f7", 1.6);
-      }
-      if (inds.bb) {
-        const mid = studioCandles.map((_, i) => {
-          const sl = studioCandles.slice(Math.max(0, i-7), i+1);
-          return sl.reduce((a,b) => a + b.close, 0) / sl.length;
-        });
-        const dev = (maxP - minP) * 0.08;
-        plot(mid.map(v => v + dev), "rgba(56,189,248,0.65)", 1.1);
-        plot(mid.map(v => v - dev), "rgba(56,189,248,0.65)", 1.1);
-      }
-      if (inds.rsi) {
-        const ry0 = H - rsiH + 6;
-        ctx.fillStyle = "#0f172a"; ctx.fillRect(0, ry0, W - padR, rsiH - 10);
-        ctx.strokeStyle = "#334155"; ctx.strokeRect(0, ry0, W - padR, rsiH - 10);
-        ctx.fillStyle = "#94a3b8"; ctx.fillText("RSI (14)", 6, ry0 + 12);
-        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.4; ctx.beginPath();
-        studioCandles.forEach((_, i) => {
-          const r = 45 + Math.sin(i * 0.45) * 20;
-          const x = 6 + i*stepX + cw/2, y = ry0 + ((100 - r)/100) * (rsiH - 18);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      }
-
-      // Drawings
       (activeDraw ? [...drawings, activeDraw] : drawings).forEach(dr => {
         ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
-        if (dr.tool === "trend") { ctx.beginPath(); ctx.moveTo(dr.x1, dr.y1); ctx.lineTo(dr.x2, dr.y2); ctx.stroke(); }
-        else if (dr.tool === "hline") { ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(0, dr.y2); ctx.lineTo(W-padR, dr.y2); ctx.stroke(); ctx.setLineDash([]); }
-        else if (dr.tool === "rect") { ctx.fillStyle = "rgba(56,189,248,0.18)"; ctx.fillRect(dr.x1, dr.y1, dr.x2-dr.x1, dr.y2-dr.y1); ctx.strokeRect(dr.x1, dr.y1, dr.x2-dr.x1, dr.y2-dr.y1); }
+        if (dr.t === "trend") { ctx.beginPath(); ctx.moveTo(dr.x1, dr.y1); ctx.lineTo(dr.x2, dr.y2); ctx.stroke(); }
+        if (dr.t === "hline") { ctx.beginPath(); ctx.moveTo(0, dr.y2); ctx.lineTo(W, dr.y2); ctx.stroke(); }
       });
     }
-
     const sc = document.getElementById("studio-canvas");
-    const gPos = e => { const r = sc.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; };
-    sc.addEventListener("pointerdown", e => { if (drawTool === "none") return; const p = gPos(e); activeDraw = { tool: drawTool, x1: p.x, y1: p.y, x2: p.x, y2: p.y }; drawStudio(); });
-    sc.addEventListener("pointermove", e => { if (!activeDraw) return; const p = gPos(e); activeDraw.x2 = p.x; activeDraw.y2 = p.y; drawStudio(); });
+    sc.addEventListener("pointerdown", e => { if (drawTool==="none") return; const r = sc.getBoundingClientRect(); activeDraw = { t: drawTool, x1: e.clientX-r.left, y1: e.clientY-r.top, x2: e.clientX-r.left, y2: e.clientY-r.top }; drawStudio(); });
+    sc.addEventListener("pointermove", e => { if (!activeDraw) return; const r = sc.getBoundingClientRect(); activeDraw.x2 = e.clientX-r.left; activeDraw.y2 = e.clientY-r.top; drawStudio(); });
     sc.addEventListener("pointerup", () => { if (!activeDraw) return; drawings.push(activeDraw); activeDraw = null; drawStudio(); });
 
+    function placeOrder(side) {
+      orders.unshift({ sym: dsAsset.sym, side, price: dsAsset.price });
+      document.getElementById("detail-screen").style.display = "none";
+      switchTab("orders"); renderOrders();
+    }
     function renderOrders() {
-      const el = document.getElementById("orders-content");
-      el.innerHTML = !paperOrders.length
-        ? `<div class="card" style="text-align:center; padding:32px 14px;"><h4>No open ${orderTab} right now</h4><p style="font-size:12px; color:var(--muted); margin-top:4px;">Place a Paper Buy/Sell from any stock page.</p></div>`
-        : paperOrders.map(o => `<div class="card" style="display:flex; justify-content:space-between;"><div><strong>${o.sym}</strong> <span class="sig-badge ${o.side.includes('BUY')?'sig-buy':'sig-sell'}">${o.side}</span><div class="s-sub">Entry ₹${fmt(o.price)} · TSL ₹${fmt(o.tsl)}</div></div><div class="up" style="font-weight:700;">OPEN</div></div>`).join("");
+      const b = document.getElementById("orders-body");
+      if (!orders.length) return;
+      b.innerHTML = orders.map(o => `<div class="card" style="display:flex; justify-content:space-between;"><div><strong>${o.sym}</strong> <span class="sig-badge ${o.side.includes('BUY')?'sig-buy':'sig-sell'}">${o.side}</span><div class="l-sub">Entry ₹${fmt(o.price)}</div></div><span class="up">OPEN</span></div>`).join("");
     }
-    function onSearchInput(v) {
-      const box = document.getElementById("search-suggestions"), q = v.trim().toLowerCase();
-      if (!q) { box.style.display = "none"; return; }
-      const all = [...indices.map(i => ({ sym: i.sym, cat: "INDEX", price: i.price, idx: true })), ...marketAssets.map(a => ({ sym: a.sym, cat: a.cat, price: a.price, idx: false }))].filter(x => x.sym.toLowerCase().includes(q));
-      box.innerHTML = all.slice(0, 8).map(m => `<div class="sug-item" onclick="document.getElementById('search-suggestions').style.display='none'; openDetail('${m.sym}', ${m.idx});"><span><strong>${m.sym}</strong> <small style="color:var(--muted);">${m.cat}</small></span><span>₹${fmt(m.price)}</span></div>`).join("");
-      box.style.display = all.length ? "block" : "none";
+    function openSearchScreen() { document.getElementById("search-screen").style.display = "flex"; renderSearch(""); }
+    function renderSearch(q) {
+      const ql = q.trim().toLowerCase();
+      const res = [...indices.map(i=>({sym:i.sym,cat:"Index",ex:i.ex,price:i.price,pct:i.pct,idx:true})), ...stocks.map(s=>({...s,idx:false}))].filter(x=>x.sym.toLowerCase().includes(ql));
+      document.getElementById("search-results").innerHTML = res.map(r => `<div class="list-row" onclick="document.getElementById('search-screen').style.display='none'; openDetail('${r.sym}', ${r.idx});"><div><div class="l-sym">${r.sym}</div><div class="l-sub">${r.ex} · ${r.cat}</div></div><div class="l-ltp ${r.pct>=0?'up':'down'}">₹${fmt(r.price)}</div></div>`).join("");
     }
-    function askQuick(q) { document.getElementById("chat-in").value = q; sendChat(); }
+    function openAIBotScreen() { document.getElementById("ai-screen").style.display = "flex"; }
+    function openProfileScreen() { document.getElementById("profile-screen").style.display = "flex"; }
+    function openProductsSheet() { document.getElementById("products-sheet").style.display = "flex"; }
     function sendChat() {
       const inp = document.getElementById("chat-in"), q = inp.value.trim(); if (!q) return;
       const box = document.getElementById("chat-box"); box.innerHTML += `<div class="msg user">${q}</div>`; inp.value = "";
-      const found = [...indices, ...marketAssets].find(a => q.toLowerCase().includes(a.sym.toLowerCase()));
-      const ans = found ? `<strong>${found.sym} (${found.sig})</strong><br>Entry: ₹${fmt(found.price)} | RSI: ${found.rsi} | ${found.supertrend}` : "Strongest BUY: <strong>SBIN</strong>, <strong>RELIANCE</strong>, <strong>INDIGO</strong>, <strong>GOLD MCX</strong>. Kisi ka bhi naam likho!";
+      const f = [...indices, ...stocks].find(x => q.toLowerCase().includes(x.sym.toLowerCase()));
+      const ans = f ? `<strong>${f.sym}</strong>: Live ₹${fmt(f.price)} (${f.pct>=0?'+':''}${f.pct.toFixed(2)}%) — ${f.pct>=0?'Bullish (BUY CALL / LONG)':'Bearish (BUY PUT / SHORT)'}` : "Kisi stock ya index ka naam likho (e.g. NIFTY, TATASTEEL, GOLD MCX)!";
       setTimeout(() => { box.innerHTML += `<div class="msg bot">${ans}</div>`; box.scrollTop = box.scrollHeight; }, 200);
     }
-
-    function switchTab(t) { document.querySelectorAll(".page").forEach(p => p.classList.remove("active")); document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active")); document.getElementById("page-" + t).classList.add("active"); document.getElementById("tab-" + t).classList.add("active"); }
-    function switchSegment(s, b) { activeSeg = s; b.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); b.classList.add("active"); renderSegment(); }
-    function switchOrderTab(m, b) { orderTab = m; b.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); b.classList.add("active"); renderOrders(); }
-    function filterWatchlist(v) { searchTerm = v.toLowerCase().trim(); renderWatchlist(); }
-    function toggleTheme() { document.body.classList.toggle("light"); localStorage.setItem("quantai_theme", document.body.classList.contains("light") ? "light" : "dark"); document.getElementById("theme-btn").innerHTML = document.body.classList.contains("light") ? "&#9728;&#65039;" : "&#127769;"; }
-    function toggleDrawer() { const d = document.getElementById("drawer"), o = document.getElementById("overlay"); o.style.display = d.classList.toggle("open") ? "block" : "none"; }
-    function openModal(id) { document.getElementById("drawer").classList.remove("open"); document.getElementById("overlay").style.display = "none"; closeModals(); document.getElementById(id).classList.add("open"); if (id === "modal-notif") document.getElementById("notif-dot").style.display = "none"; }
-    function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
-    function saveDemat() { const d = { broker: document.getElementById("dm-broker").value }; localStorage.setItem("quantai_demat", JSON.stringify(d)); document.getElementById("dm-msg").innerText = d.broker + " connected!"; document.getElementById("demat-status-text").innerText = d.broker; }
-    function saveProfile() { document.getElementById("p-msg").innerText = "Information saved!"; }
-    function updateAuthUI() { const u = JSON.parse(localStorage.getItem("quantai_user") || "null"), ok = !!(u && u.email); document.getElementById("d-name").innerText = ok ? u.name : "Guest User"; document.getElementById("d-email").innerText = ok ? u.email : "Not logged in"; const btn = document.getElementById("d-auth"); btn.innerHTML = ok ? "&#128682; Logout" : "&#128274; Login"; btn.style.color = ok ? "var(--red)" : "var(--green)"; }
-    function handleAuth() { const u = JSON.parse(localStorage.getItem("quantai_user") || "null"); if (u && u.email) { localStorage.removeItem("quantai_user"); updateAuthUI(); toggleDrawer(); } else openModal("modal-login"); }
-    function doLogin() { const e = document.getElementById("l-email").value.trim(); if (!e) return; localStorage.setItem("quantai_user", JSON.stringify({ name: document.getElementById("l-name").value.trim() || "Trader", email: e })); updateAuthUI(); closeModals(); }
+    function switchTab(t) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("page-" + t).classList.add("active");
+      document.getElementById("nav-" + t).classList.add("active");
+    }
+    function switchHomeSeg(s, b) { b.parentElement.querySelectorAll(".seg-tab").forEach(t=>t.classList.remove("active")); b.classList.add("active"); }
+    function switchMovers(m, b) { moverMode = m; b.parentElement.querySelectorAll(".pill").forEach(p=>p.classList.remove("active")); b.classList.add("active"); renderAll(); }
+    function toggleTheme() { document.body.classList.toggle("light"); }
 
     setInterval(() => {
-      indices.forEach(i => { const d = (Math.random() - 0.5) * 8; i.price += d; i.pct += (d / i.price) * 100; });
-      marketAssets.forEach(a => { a.price += (Math.random() - 0.5) * (a.price * 0.0015); });
-      if (studioCandles.length && dsAsset) {
-        studioCandles[studioCandles.length - 1].close = dsAsset.price;
-        if (document.getElementById("chart-studio").style.display === "flex") drawStudio();
-      }
+      indices.forEach(i => { i.price += (Math.random()-0.5)*8; });
+      stocks.forEach(s => { s.price += (Math.random()-0.5)*(s.price*0.0015); });
       renderAll();
     }, 3000);
-    if (localStorage.getItem("quantai_theme") === "light") toggleTheme();
-    updateAuthUI(); renderAll();
+    renderAll();
   </script>
-  <style>
-  /* Clean High-Contrast Polish */
-  #detail-screen {
-    max-width: 900px;
-    margin: 0 auto;
-    box-shadow: 0 0 40px rgba(0,0,0,0.45);
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-  }
-  #ds-ticker-strip {
-    flex-shrink: 0 !important;
-    min-height: 54px !important;
-    align-items: center !important;
-    padding: 8px 14px !important;
-  }
-  #ds-line-chart {
-    width: 100% !important;
-    height: 220px !important;
-    display: block !important;
-  }
-  #ds-action-btns button {
-    font-size: 14px !important;
-    letter-spacing: 0.4px;
-    padding: 13px !important;
-    border-radius: 10px !important;
-  }
-  #ds-btn-oc,
-  #detail-screen > div:last-child button {
-    color: var(--accent) !important;
-    background: var(--surface) !important;
-    font-size: 13px !important;
-  }
-  /* Crisp Dark Default Look on Detail Page */
-  body.light #ds-btn-oc,
-  body.light #detail-screen > div:last-child button {
-    color: #1d4ed8 !important;
-  }
-  #detail-screen > div:last-child {
-    max-width: 900px;
-    margin: 0 auto;
-  }
-</style>
-
-<script>
-  // HD Retina Sharp Line Chart (Angel One Style)
-  window.drawDetailLineChart = function(base, isUp) {
-    const c = document.getElementById("ds-line-chart");
-    if (!c) return;
-    const dpr = window.devicePixelRatio || 1;
-    const rectW = c.parentElement.clientWidth - 24 || 600;
-    const rectH = 220;
-
-    c.width = rectW * dpr;
-    c.height = rectH * dpr;
-    c.style.width = rectW + "px";
-    c.style.height = rectH + "px";
-
-    const ctx = c.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, rectW, rectH);
-
-    // Smooth realistic points
-    const N = 60;
-    const pts = [];
-    let p = base * (isUp ? 0.994 : 1.006);
-    for (let i = 0; i < N; i++) {
-      p += (Math.random() - (isUp ? 0.47 : 0.53)) * (base * 0.0018);
-      pts.push(p);
-    }
-    pts[N - 1] = base;
-
-    const max = Math.max(...pts), min = Math.min(...pts);
-    const rng = max - min || 1;
-    const padT = 18, padB = 18, padL = 8, padR = 16;
-    const color = isUp ? "#00c087" : "#f25c5c";
-
-    const xOf = i => padL + (i / (N - 1)) * (rectW - padL - padR);
-    const yOf = v => padT + ((max - v) / rng) * (rectH - padT - padB);
-
-    // Gradient Fill under line
-    const grad = ctx.createLinearGradient(0, padT, 0, rectH - padB);
-    grad.addColorStop(0, isUp ? "rgba(0,192,135,0.22)" : "rgba(242,92,92,0.22)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.beginPath();
-    pts.forEach((v, i) => {
-      if (i === 0) ctx.moveTo(xOf(i), yOf(v));
-      else ctx.lineTo(xOf(i), yOf(v));
-    });
-    ctx.lineTo(xOf(N - 1), rectH - padB);
-    ctx.lineTo(xOf(0), rectH - padB);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Crisp Line
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    pts.forEach((v, i) => {
-      if (i === 0) ctx.moveTo(xOf(i), yOf(v));
-      else ctx.lineTo(xOf(i), yOf(v));
-    });
-    ctx.stroke();
-
-    // Live pulsing end dot
-    const ex = xOf(N - 1), ey = yOf(pts[N - 1]);
-    ctx.beginPath();
-    ctx.arc(ex, ey, 6, 0, Math.PI * 2);
-    ctx.fillStyle = isUp ? "rgba(0,192,135,0.28)" : "rgba(242,92,92,0.28)";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-  };
-</script>
 </body>
 </html>
