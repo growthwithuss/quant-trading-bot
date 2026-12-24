@@ -758,5 +758,83 @@
     }, 3000);
     renderAll();
   </script>
+  <script>
+  // ===== CONNECT OPTION CHAIN & AI SCAN TO REAL RENDER BACKEND =====
+  window.openOCScreen = async function() {
+    if (!dsAsset) return;
+    const sym = dsAsset.sym;
+    document.getElementById("ocs-title").innerText = sym + " Option Chain (Loading...)";
+    document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px;">Fetching live Option Chain for ${sym}...</td></tr>`;
+    document.getElementById("oc-screen").style.display = "flex";
+
+    try {
+      const res = await fetch(`/api/option-chain?symbol=${encodeURIComponent(sym)}&strikes=10`);
+      const data = await res.json();
+      if (!data.ok) throw new Error("API error");
+
+      document.getElementById("ocs-title").innerText = `${data.symbol} (${data.source === "LIVE_ANGEL" ? "LIVE" : "SIM"})`;
+      let rows = `<tr><th>Call OI</th><th>CE LTP</th><th class="strike-col">STRIKE</th><th>PE LTP</th><th>Put OI</th></tr>`;
+      data.chain.forEach(r => {
+        rows += `<tr class="${r.is_atm ? 'atm-row' : ''}">
+          <td>${(r.ce_oi / 100000).toFixed(2)}L</td>
+          <td class="up">₹${r.ce_ltp.toFixed(2)}</td>
+          <td class="strike-col">${r.strike}</td>
+          <td class="down">₹${r.pe_ltp.toFixed(2)}</td>
+          <td>${(r.pe_oi / 100000).toFixed(2)}L</td>
+        </tr>`;
+      });
+      document.getElementById("ocs-table").innerHTML = rows;
+    } catch (e) {
+      document.getElementById("ocs-table").innerHTML = `<tr><td colspan="5" style="padding:20px; color:var(--red);">Option Chain load failed. Check backend!</td></tr>`;
+    }
+  };
+
+  window.runBackendAIScan = async function(sym, style = "intraday") {
+    const body = document.getElementById("ds-body");
+    if (!body) return;
+    body.innerHTML = `<div class="card" style="text-align:center;">Scanning ${sym} (${style.toUpperCase()})...</div>`;
+
+    try {
+      const res = await fetch(`/api/ai/scan?symbol=${encodeURIComponent(sym)}&style=${style}`);
+      const d = await res.json();
+      const isBull = d.signal.includes("CALL");
+      const isBear = d.signal.includes("PUT");
+      const badgeCls = isBull ? "sig-buy" : isBear ? "sig-sell" : "";
+
+      body.innerHTML = `
+        <div class="card" style="border:1px solid var(--accent);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>&#129302; AI Scan — ${d.symbol} (${d.style})</strong>
+            <span class="sig-badge ${badgeCls}">${d.signal}</span>
+          </div>
+          <div class="l-sub" style="margin-top:4px;">Contract: <strong>${d.recommended_contract}</strong> · PCR: ${d.pcr} · ${d.source}</div>
+          <div class="trade-grid">
+            <div class="t-box"><div class="t-lbl">ENTRY</div><div class="t-val">₹${d.entry}</div></div>
+            <div class="t-box"><div class="t-lbl">TARGET 1</div><div class="t-val up">₹${d.target_1}</div></div>
+            <div class="t-box"><div class="t-lbl">TARGET 2</div><div class="t-val up">₹${d.target_2}</div></div>
+            <div class="t-box"><div class="t-lbl">STOP LOSS</div><div class="t-val down">₹${d.stop_loss}</div></div>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-top:8px;"><strong>Reason:</strong> ${d.reason}</div>
+          <div style="display:flex; gap:6px; margin-top:10px;">
+            <button class="pill ${style==='scalping'?'active':''}" onclick="runBackendAIScan('${sym}','scalping')">Scalping</button>
+            <button class="pill ${style==='intraday'?'active':''}" onclick="runBackendAIScan('${sym}','intraday')">Intraday</button>
+            <button class="pill ${style==='swing'?'active':''}" onclick="runBackendAIScan('${sym}','swing')">Swing</button>
+          </div>
+        </div>`;
+    } catch (e) {
+      body.innerHTML = `<div class="card down">AI Scan error — backend unreachable.</div>`;
+    }
+  };
+
+  // Jab bhi kisi symbol ka Stock & AI tab khule, auto AI Scan run ho
+  const _origRenderDetailBody = window.renderDetailBody;
+  window.renderDetailBody = function() {
+    if (dsTab === "stock" && dsAsset) {
+      window.runBackendAIScan(dsAsset.sym, "intraday");
+    } else if (_origRenderDetailBody) {
+      _origRenderDetailBody();
+    }
+  };
+</script>
 </body>
 </html>
