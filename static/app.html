@@ -1072,44 +1072,61 @@
   };
 
   // 2. FULL TRADINGVIEW CHART (OHLC, High/Low, Open/Close, Volume, Indicators)
+ <script>
+  // 1. HAR STOCK / INDEX / COMMODITY KO GOCHARTING FORMAT MEIN CONVERT KARO
+  window.getGoChartingSymbol = function(sym, exch) {
+    const s = (sym || "NIFTY").toUpperCase().replace("-EQ", "").trim();
+    const e = (exch || "NSE").toUpperCase();
+
+    // Index mapping
+    if (s === "NIFTY" || s === "NIFTY 50") return "NSE:NIFTY";
+    if (s === "BANKNIFTY" || s === "NIFTY BANK") return "NSE:BANKNIFTY";
+    if (s === "FINNIFTY") return "NSE:FINNIFTY";
+    if (s === "MIDCPNIFTY") return "NSE:MIDCPNIFTY";
+    if (s === "SENSEX") return "BSE:SENSEX";
+    if (s === "BANKEX") return "BSE:BANKEX";
+
+    // MCX Commodity mapping
+    if (e === "MCX" || ["GOLD", "SILVER", "CRUDEOIL", "NATURALGAS", "COPPER", "ZINC"].some(c => s.includes(c))) {
+      if (s.includes("GOLD")) return "MCX:GOLD";
+      if (s.includes("SILVER")) return "MCX:SILVER";
+      if (s.includes("CRUDE")) return "MCX:CRUDEOIL";
+      if (s.includes("NATURAL")) return "MCX:NATURALGAS";
+      if (s.includes("COPPER")) return "MCX:COPPER";
+      if (s.includes("ZINC")) return "MCX:ZINC";
+      return "MCX:" + s;
+    }
+
+    // Stocks (NSE / BSE)
+    return `${e === "BSE" ? "BSE" : "NSE"}:${s}`;
+  };
+
+  // 2. GOCHARTING LIVE CHART LOADER
   window.loadTradingViewChart = function(sym, exch) {
     let wrap = document.getElementById("tv-chart-wrap");
     if (!wrap) {
       const host = document.getElementById("detail-chart") || document.getElementById("detail-screen") || document.body;
       wrap = document.createElement("div");
       wrap.id = "tv-chart-wrap";
-      wrap.style.cssText = "width:100%; height:520px; margin:12px 0; border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;";
+      wrap.style.cssText = "width:100%; margin:12px 0; border-radius:10px; overflow:hidden; border:1px solid #2a3348; background:#0f1623;";
       host.prepend(wrap);
-    } else {
-      wrap.style.height = "520px";
     }
-    wrap.innerHTML = `<div id="tv_live_container" style="width:100%; height:100%;"></div>`;
 
-    const tvSym = window.getTVSymbol(sym, exch);
-    if (typeof TradingView !== "undefined") {
-      new TradingView.widget({
-        "autosize": true,
-        "symbol": tvSym,
-        "interval": "5",
-        "timezone": "Asia/Kolkata",
-        "theme": "dark",
-        "style": "1",
-        "locale": "en",
-        "toolbar_bg": "#0f1623",
-        "enable_publishing": false,
-        "hide_top_toolbar": false,
-        "hide_side_toolbar": false,
-        "hide_legend": false,
-        "withdateranges": true,
-        "allow_symbol_change": true,
-        "save_image": false,
-        "details": true,
-        "studies": ["Volume@tv-basicstudies"],
-        "container_id": "tv_live_container"
-      });
-    } else {
-      wrap.innerHTML = `<div style="padding:20px; color:#f25c5c;">TradingView library load nahi hui — page refresh karein.</div>`;
-    }
+    const gcSym = window.getGoChartingSymbol(sym, exch);
+    const gcUrl = `https://gocharting.com/terminal?ticker=${encodeURIComponent(gcSym)}`;
+
+    wrap.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#141c2c; border-bottom:1px solid #2a3348;">
+        <span style="font-size:12px; font-weight:700; color:#e5e7eb;">📈 ${gcSym} — GoCharting Live</span>
+        <a href="${gcUrl}" target="_blank" rel="noopener noreferrer"
+           style="font-size:11px; font-weight:600; color:#fff; background:#2563eb; padding:5px 10px; border-radius:6px; text-decoration:none;">
+          Open Full Chart ↗
+        </a>
+      </div>
+      <div style="width:100%; height:520px; background:#0f1623;">
+        <iframe src="${gcUrl}" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
+      </div>
+    `;
   };
 
   // 3. HAR INDEX KI ALAG-ALAG OPTION CHAIN
@@ -1150,16 +1167,27 @@
     }
   };
 
-  // 4. AUTO-HOOK: DETAIL KHULTE HI TRADINGVIEW CHART + SAHI OPTION CHAIN LOAD HO
+  // 4. SAFE AUTO-HOOK
   const _origOpenDetail = window.openDetail;
-  window.openDetail = function(item) {
-    if (typeof _origOpenDetail === "function") _origOpenDetail(item);
-    const sym = item?.sym || "NIFTY";
-    const exch = item?.exch || "NSE";
-    window.loadTradingViewChart(sym, exch);
+  window.openDetail = function(item, exchArg) {
+    try {
+      if (typeof _origOpenDetail === "function") _origOpenDetail.apply(this, arguments);
+    } catch (err) {
+      console.error("Original openDetail error:", err);
+    }
 
-    if (["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX", "MIDCPNIFTY"].includes(sym.toUpperCase())) {
-      window.openOptionChainFor(sym);
+    try {
+      const sym = (typeof item === "string" ? item : (item?.sym || item?.symbol || item?.name || "NIFTY")).toString().trim();
+      const exch = (typeof item === "object" && item?.exch) ? item.exch : (exchArg || "NSE");
+
+      window.loadTradingViewChart(sym, exch);
+
+      const u = sym.toUpperCase();
+      if (["NIFTY", "BANKNIFTY", "FINNIFTY", "SENSEX", "MIDCPNIFTY", "NIFTY 50", "NIFTY BANK"].includes(u)) {
+        window.openOptionChainFor(u);
+      }
+    } catch (err) {
+      console.error("Chart/OC hook error:", err);
     }
   };
 </script>
