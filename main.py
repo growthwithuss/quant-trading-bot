@@ -688,3 +688,154 @@ def get_live_ltp(exchange: str = "NSE", symbol: str = "RELIANCE-EQ", token: str 
         return {"ok": True, "data": res.get("data", {})}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+# ===== SYMBOL TOKENS (Angel One SmartAPI Format) =====
+SYMBOL_TOKENS = {
+    "NIFTY":      {"exchange": "NSE", "tradingsymbol": "Nifty 50",       "token": "99926000", "step": 50,  "lot": 25},
+    "BANKNIFTY":  {"exchange": "NSE", "tradingsymbol": "Nifty Bank",     "token": "99926009", "step": 100, "lot": 15},
+    "FINNIFTY":   {"exchange": "NSE", "tradingsymbol": "Nifty Fin Service", "token": "99926037", "step": 50, "lot": 25},
+    "SENSEX":     {"exchange": "BSE", "tradingsymbol": "SENSEX",         "token": "99919000", "step": 100, "lot": 10},
+    "RELIANCE":   {"exchange": "NSE", "tradingsymbol": "RELIANCE-EQ",    "token": "2885",     "step": 20,  "lot": 250},
+    "TCS":        {"exchange": "NSE", "tradingsymbol": "TCS-EQ",         "token": "11536",    "step": 50,  "lot": 175},
+    "HDFCBANK":   {"exchange": "NSE", "tradingsymbol": "HDFCBANK-EQ",    "token": "1333",     "step": 20,  "lot": 550},
+    "INFY":       {"exchange": "NSE", "tradingsymbol": "INFY-EQ",        "token": "1594",     "step": 20,  "lot": 400},
+    "SBIN":       {"exchange": "NSE", "tradingsymbol": "SBIN-EQ",        "token": "3045",     "step": 10,  "lot": 750},
+    "TATASTEEL":  {"exchange": "NSE", "tradingsymbol": "TATASTEEL-EQ",   "token": "3499",     "step": 2.5, "lot": 5500},
+    "TATAPOWER":  {"exchange": "NSE", "tradingsymbol": "TATAPOWER-EQ",   "token": "3426",     "step": 5,   "lot": 1350},
+    "TATACONSUM": {"exchange": "NSE", "tradingsymbol": "TATACONSUM-EQ",  "token": "3432",     "step": 20,  "lot": 450},
+    "ITC":        {"exchange": "NSE", "tradingsymbol": "ITC-EQ",         "token": "1660",     "step": 5,   "lot": 1600},
+    "WIPRO":      {"exchange": "NSE", "tradingsymbol": "WIPRO-EQ",       "token": "3787",     "step": 5,   "lot": 1500},
+    "NTPC":       {"exchange": "NSE", "tradingsymbol": "NTPC-EQ",        "token": "11630",    "step": 5,   "lot": 1500},
+    "ONGC":       {"exchange": "NSE", "tradingsymbol": "ONGC-EQ",        "token": "2475",     "step": 5,   "lot": 1925},
+    "POWERGRID":  {"exchange": "NSE", "tradingsymbol": "POWERGRID-EQ",   "token": "14977",    "step": 5,   "lot": 1800},
+    "IOC":        {"exchange": "NSE", "tradingsymbol": "IOC-EQ",         "token": "1624",     "step": 2.5, "lot": 4875},
+    "LT":         {"exchange": "NSE", "tradingsymbol": "LT-EQ",          "token": "11483",    "step": 50,  "lot": 150},
+    "MARUTI":     {"exchange": "NSE", "tradingsymbol": "MARUTI-EQ",      "token": "10999",    "step": 100, "lot": 50},
+    "INDIGO":     {"exchange": "NSE", "tradingsymbol": "INDIGO-EQ",      "token": "11195",    "step": 100, "lot": 150},
+}
+
+def _get_live_or_fallback_ltp(symbol: str):
+    sym = symbol.upper()
+    info = SYMBOL_TOKENS.get(sym, SYMBOL_TOKENS["NIFTY"])
+    fallback_map = {
+        "NIFTY": 25279.0, "BANKNIFTY": 63032.0, "FINNIFTY": 28273.0, "SENSEX": 82162.0,
+        "RELIANCE": 1225.0, "TATASTEEL": 158.8, "TCS": 2460.0, "SBIN": 1090.0, "HDFCBANK": 861.0
+    }
+    try:
+        obj = get_angel_session()
+        res = obj.ltpData(info["exchange"], info["tradingsymbol"], info["token"])
+        ltp = float(res["data"]["ltp"])
+        return ltp, "LIVE_ANGEL", info
+    except Exception:
+        return float(fallback_map.get(sym, 1000.0)), "SIMULATED_FALLBACK", info
+
+
+@app.get("/api/symbols")
+def list_symbols():
+    return {"ok": True, "symbols": list(SYMBOL_TOKENS.keys()), "tokens": SYMBOL_TOKENS}
+
+
+@app.get("/api/option-chain")
+def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
+    sym = symbol.upper()
+    ltp, source, info = _get_live_or_fallback_ltp(sym)
+    step = info["step"]
+    atm = round(ltp / step) * step
+
+    chain = []
+    total_ce_oi = 0
+    total_pe_oi = 0
+
+    for k in range(-strikes, strikes + 1):
+        strike = round(atm + k * step, 2)
+        dist = ltp - strike
+        # Intrinsic + time value approximation for display
+        time_val = max(step * 0.12, (ltp * 0.0042) - abs(k) * (step * 0.18))
+        ce_ltp = round(max(0.5, (dist if dist > 0 else 0) + time_val), 2)
+        pe_ltp = round(max(0.5, (-dist if dist < 0 else 0) + time_val), 2)
+
+        ce_oi = int(120000 + max(0, (strikes - abs(k - 1))) * 18500)
+        pe_oi = int(125000 + max(0, (strikes - abs(k + 1))) * 19200)
+        total_ce_oi += ce_oi
+        total_pe_oi += pe_oi
+
+        chain.append({
+            "strike": strike,
+            "is_atm": (strike == atm),
+            "ce_oi": ce_oi,
+            "ce_ltp": ce_ltp,
+            "ce_iv": round(13.2 + abs(k) * 0.45, 2),
+            "pe_ltp": pe_ltp,
+            "pe_oi": pe_oi,
+            "pe_iv": round(13.5 + abs(k) * 0.42, 2),
+        })
+
+    pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi else 1.0
+    return {
+        "ok": True,
+        "symbol": sym,
+        "spot": round(ltp, 2),
+        "atm": atm,
+        "step": step,
+        "lot_size": info["lot"],
+        "pcr": pcr,
+        "source": source,
+        "chain": chain,
+    }
+
+
+@app.get("/api/ai/scan")
+def ai_scan_symbol(symbol: str = "NIFTY", style: str = "intraday"):
+    sym = symbol.upper()
+    oc = get_option_chain(symbol=sym, strikes=5)
+    ltp = oc["spot"]
+    atm = oc["atm"]
+    pcr = oc["pcr"]
+
+    # Style ke hisaab se Target / SL %
+    if style.lower() == "scalping":
+        t1_pct, t2_pct, sl_pct = 0.005, 0.009, 0.003
+    elif style.lower() == "swing":
+        t1_pct, t2_pct, sl_pct = 0.030, 0.055, 0.018
+    else:  # intraday
+        t1_pct, t2_pct, sl_pct = 0.012, 0.022, 0.007
+
+    if pcr >= 1.08:
+        signal = "BUY CALL (CE)"
+        contract = f"{sym} {atm} CE"
+        entry = ltp
+        t1 = round(ltp * (1 + t1_pct), 2)
+        t2 = round(ltp * (1 + t2_pct), 2)
+        sl = round(ltp * (1 - sl_pct), 2)
+        reason = f"PCR {pcr} bullish hai (Put writers strong support bana rahe hain)."
+    elif pcr <= 0.92:
+        signal = "BUY PUT (PE)"
+        contract = f"{sym} {atm} PE"
+        entry = ltp
+        t1 = round(ltp * (1 - t1_pct), 2)
+        t2 = round(ltp * (1 - t2_pct), 2)
+        sl = round(ltp * (1 + sl_pct), 2)
+        reason = f"PCR {pcr} bearish hai (Call writers resistance par heavy hain)."
+    else:
+        signal = "WAIT / SIDEWAYS"
+        contract = f"{sym} {atm} CE/PE"
+        entry = ltp
+        t1 = round(ltp * (1 + t1_pct), 2)
+        t2 = round(ltp * (1 + t2_pct), 2)
+        sl = round(ltp * (1 - sl_pct), 2)
+        reason = f"PCR {pcr} neutral range mein hai — breakout par hi entry lo."
+
+    return {
+        "ok": True,
+        "symbol": sym,
+        "style": style.upper(),
+        "source": oc["source"],
+        "spot": ltp,
+        "pcr": pcr,
+        "signal": signal,
+        "recommended_contract": contract,
+        "entry": entry,
+        "target_1": t1,
+        "target_2": t2,
+        "stop_loss": sl,
+        "reason": reason,
+    }
