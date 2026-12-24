@@ -803,6 +803,8 @@ def get_option_chain(symbol: str = "NIFTY", strikes: int = 10):
         "atm": atm,
         "step": step,
       "lot_size": get_live_lot_size(sym, info["lot"]),
+        "expiries": get_live_expiries(sym),
+     "expiry": (get_live_expiries(sym)[0] if get_live_expiries(sym) else "Nearest Weekly"),
         "pcr": pcr,
         "total_ce_oi": total_ce_oi,
         "total_pe_oi": total_pe_oi,
@@ -900,8 +902,8 @@ def ask_ai_bot(q: str = "", fund: float = 0.0):
         lot = oc["lot_size"]
         pcr = oc["pcr"]
         spot = oc["spot"]
+        exp_date = oc.get("expiry", "Nearest Weekly")
 
-        # Closest available strike dhoondo
         row = min(chain, key=lambda r: abs(r["strike"] - req_strike))
         ltp = row["ce_ltp"] if side == "CE" else row["pe_ltp"]
         delta = row["ce_delta"] if side == "CE" else row["pe_delta"]
@@ -909,7 +911,6 @@ def ask_ai_bot(q: str = "", fund: float = 0.0):
         buyers_pct = row["ce_buyers_pct"] if side == "CE" else row["pe_buyers_pct"]
         one_lot_cost = round(ltp * lot, 2)
 
-        # BUY / SELL / HOLD decision based on PCR + Side + Buyer pressure
         if (side == "CE" and pcr >= 1.05) or (side == "PE" and pcr <= 0.95):
             action = "BUY (Tezi)" if is_hi else "BUY"
             act_col = "#00c087"
@@ -932,12 +933,68 @@ def ask_ai_bot(q: str = "", fund: float = 0.0):
         reply = (
             f"📊 <b>{sym} {int(row['strike'])} {side}</b> (Spot: ₹{spot} | PCR: {pcr})<br>"
             f"🚦 Signal: <b style='color:{act_col};'>{action}</b><br>"
+            f"• Expiry: <b>{exp_date}</b><br>"
             f"• LTP: <b>₹{ltp}</b> | 1 Lot Cost: <b>₹{int(one_lot_cost):,}</b> (Lot: {lot})<br>"
             f"• Greeks: Delta <b>{delta}</b> | Theta <b>{theta}</b> | Buyers: <b>{buyers_pct}%</b><br>"
             f"• Target: <b style='color:#00c087;'>₹{target}</b> | Stop-Loss: <b style='color:#f25c5c;'>₹{sl}</b><br>"
             f"• Reason: {reason}"
         )
-        return {"ok": True, "symbol": sym, "strike": row["strike"], "side": side, "signal": action, "reply": reply}
+        return {"ok": True, "symbol": sym, "strike": row["strike"], "side": side, "expiry": exp_date, "signal": action, "reply": reply}
+
+    # 4. Otherwise: Fund-based strike suggestion
+    if fund <= 0:
+        m_k = re.search(r"(\d+(?:\.\d+)?)\s*k", text)
+        m_num = re.search(r"(?:rs\.?|₹|fund|budget|capital|rupay|rupee)?\s*(\d{3,7})", text)
+        if m_k:
+            fund = float(m_k.group(1)) * 1000
+        elif m_num:
+            fund = float(m_num.group(1))
+        else:
+            fund = 15000.0
+
+    oc = get_option_chain(symbol=sym, strikes=10)
+    lot = oc["lot_size"]
+    pcr = oc["pcr"]
+    spot = oc["spot"]
+    exp_date = oc.get("expiry", "Nearest Weekly")
+    chain = oc["chain"]
+
+    if pcr >= 1.05:
+        side, trend = "CE", ("Bullish (Tezi)" if is_hi else "Bullish")
+    elif pcr <= 0.95:
+        side, trend = "PE", ("Bearish (Mandi)" if is_hi else "Bearish")
+    else:
+        side = "CE" if "ce" in text or "call" in text else ("PE" if "pe" in text or "put" in text else "CE")
+        trend = "Neutral / Sideways"
+
+    affordable = []
+    for r in chain:
+        ltp = r["ce_ltp"] if side == "CE" else r["pe_ltp"]
+        cost = round(ltp * lot, 2)
+        if cost <= fund and ltp >= 2.0:
+            affordable.append((abs(r["strike"] - oc["atm"]), r["strike"], ltp, cost))
+    affordable.sort(key=lambda x: x[0])
+
+    if affordable:
+        _, best_strike, best_ltp, one_lot_cost = affordable[0]
+        max_lots = int(fund // one_lot_cost)
+        t1 = round(best_ltp * 1.18, 2)
+        sl = round(best_ltp * 0.88, 2)
+        reply = (
+            f"📊 <b>{sym}</b> (Spot: ₹{spot} | PCR: {pcr} → <b>{trend}</b>)<br>"
+            f"💰 Fund: <b>₹{int(fund):,}</b> (Lot: {lot})<br>"
+            f"✅ Best Setup: <b>{sym} {int(best_strike)} {side}</b><br>"
+            f"• Expiry: <b>{exp_date}</b><br>"
+            f"• LTP: <b>₹{best_ltp}</b> | 1 Lot: <b>₹{int(one_lot_cost):,}</b> ({max_lots} lot)<br>"
+            f"• Target: <b style='color:#00c087;'>₹{t1}</b> | SL: <b style='color:#f25c5c;'>₹{sl}</b>"
+        )
+    else:
+        cheapest = min(chain, key=lambda r: r["ce_ltp"] if side == "CE" else r["pe_ltp"])
+        c_ltp = cheapest["ce_ltp"] if side == "CE" else cheapest["pe_ltp"]
+        c_cost = round(c_ltp * lot, 2)
+        reply = f"⚠️ <b>₹{int(fund):,}</b> mein {sym} {side} ({exp_date}) fit nahi ho raha. Sabse sasti <b>{int(cheapest['strike'])} {side}</b> (₹{c_ltp}) ke liye <b>₹{int(c_cost):,}</b> chahiye."
+
+    return {"ok": True, "symbol": sym, "side": side, "expiry": exp_date, "fund": fund, "reply": reply}
 
     # 4. Otherwise: Fund-based strike suggestion
     if fund <= 0:
